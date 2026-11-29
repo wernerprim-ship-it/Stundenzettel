@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leistungsnachweis & Stundenzettel Pro</title>
+  <title>Leistungsnachweis & Stundenzettel Prim</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Font: Inter -->
@@ -179,6 +179,58 @@
 
   <!-- Toast-Benachrichtigungen -->
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Lightbox-Modal für Foto-Vorschau -->
+  <div id="photo-lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 no-print">
+    <div class="relative max-w-4xl w-full flex flex-col items-center">
+      <button id="close-lightbox-btn" type="button" class="self-end mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 text-white hover:bg-white/25 text-xs font-semibold transition-soft">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>Schließen</span>
+      </button>
+      <img id="lightbox-image" src="" alt="Vergrößerte Ansicht" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl border border-white/15 object-contain bg-slate-900" />
+      <p id="lightbox-caption" class="mt-3 text-sm text-slate-200 text-center font-medium"></p>
+    </div>
+  </div>
+
+  <!-- Teilen-Modal (Fallback & Optionen) -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
+            <i data-lucide="share-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Leistungsnachweis teilen</h3>
+            <p class="text-xs text-slate-500">Zusammenfassung kopieren, per E-Mail senden oder als Excel anhängen</p>
+          </div>
+        </div>
+        <button id="close-share-modal-btn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-soft">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Vorschau der Text-Zusammenfassung</label>
+        <textarea id="share-preview-text" rows="8" readonly class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+        <button id="btn-share-copy" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-soft">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>Text kopieren</span>
+        </button>
+        <button id="btn-share-whatsapp" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 transition-soft">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>WhatsApp</span>
+        </button>
+        <button id="btn-share-mail" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft">
+          <i data-lucide="mail" class="w-4 h-4"></i>
+          <span>E-Mail</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Bestätigungs-Dialog -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
@@ -542,6 +594,11 @@
           <span>Neu</span>
         </button>
 
+        <button id="btn-next-day-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-brand-700 bg-brand-50/70 border border-brand-200 hover:bg-brand-100 transition-soft" title="Kunde, Projekt & Adresse für den nächsten Arbeitstag übernehmen">
+          <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
+          <span class="hidden sm:inline">Folgetag</span>
+        </button>
+
         <button id="btn-open-masterdata" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Kunden, Projekte & Datensicherung verwalten">
           <i data-lucide="book-user" class="w-4 h-4 text-brand-600"></i>
           <span class="hidden sm:inline">Stammdaten</span>
@@ -569,6 +626,11 @@
         <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 transition-soft" title="Als CSV-Datei herunterladen">
           <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-500"></i>
           <span class="hidden md:inline">CSV</span>
+        </button>
+
+        <button id="btn-share-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft" title="Leistungsnachweis teilen (WhatsApp, E-Mail, Zwischenablage)">
+          <i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i>
+          <span class="hidden sm:inline">Teilen</span>
         </button>
 
         <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft" title="DIN-A4 Drucken / PDF">
@@ -617,13 +679,23 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
-          <input
-            id="timer-task-input"
-            type="text"
-            list="list-taetigkeiten"
-            placeholder="Laufende Tätigkeit (optional)..."
-            class="w-full sm:w-56 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
-          />
+          <div class="relative flex items-center w-full sm:w-64">
+            <input
+              id="timer-task-input"
+              type="text"
+              list="list-taetigkeiten"
+              placeholder="Laufende Tätigkeit diktieren/eingeben..."
+              class="w-full pl-3 pr-9 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
+            />
+            <button
+              type="button"
+              data-speech-target="timer"
+              title="Tätigkeit per Sprache diktieren"
+              class="speech-btn absolute right-1.5 p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-soft"
+            >
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+          </div>
 
           <button id="btn-timer-start" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-2xs transition-soft">
             <i data-lucide="play" class="w-4 h-4"></i>
@@ -837,6 +909,18 @@
           </div>
         </div>
       </div>
+
+      <!-- Pausen-Automatik / ArbZG-Hinweis -->
+      <div id="arbzg-pause-banner" class="hidden px-5 py-3 bg-amber-50 border-t border-amber-200 flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-amber-900">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="arbzg-pause-text">Hinweis (ArbZG): Ab 6 Stunden Arbeitszeit sind mindestens 30 Min. Pause vorgesehen.</span>
+        </div>
+        <button id="btn-apply-arbzg-pause" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-200/80 hover:bg-amber-300 transition-soft">
+          <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+          <span id="btn-apply-arbzg-label">30 Min. Pause ergänzen</span>
+        </button>
+      </div>
     </section>
 
     <!-- Sektion 2.5: Optionale Foto-Dokumentation -->
@@ -850,11 +934,16 @@
           <span id="photo-count-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 no-print">0 Fotos</span>
         </div>
 
-        <div class="flex items-center gap-2 no-print">
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <input id="input-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" />
           <input id="input-photo-upload" type="file" accept="image/*" multiple class="hidden" />
-          <button id="btn-add-photo" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft">
+          <button id="btn-take-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-2xs transition-soft">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Kamera</span>
+          </button>
+          <button id="btn-add-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft">
             <i data-lucide="image-plus" class="w-4 h-4"></i>
-            <span>Foto aufnehmen / wählen</span>
+            <span>Galerie / Datei</span>
           </button>
         </div>
       </div>
@@ -914,6 +1003,9 @@
         <button id="btn-mobile-add-pos" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-soft">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Position</span>
+        </button>
+        <button id="btn-mobile-share" type="button" class="p-2 rounded-xl text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft" title="Leistungsnachweis teilen">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
         </button>
         <button id="btn-mobile-excel" type="button" class="p-2 rounded-xl text-emerald-800 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 transition-soft" title="Als Excel (.xlsx) exportieren">
           <i data-lucide="sheet" class="w-4 h-4"></i>
@@ -1546,6 +1638,35 @@
         document.getElementById('mobile-sticky-pause').textContent = `${totalPauseMinutes}m`;
         document.getElementById('mobile-sticky-hhmm').textContent = formatted.hhmm;
         document.getElementById('mobile-sticky-dec').textContent = `(${formatted.decimal})`;
+
+        checkArbZGPauseRequirement(totalNetMinutes, totalPauseMinutes);
+      }
+
+      let requiredArbZGMissingPause = 0;
+      function checkArbZGPauseRequirement(totalNetMinutes, totalPauseMinutes) {
+        const banner = document.getElementById('arbzg-pause-banner');
+        const textEl = document.getElementById('arbzg-pause-text');
+        const btnLabel = document.getElementById('btn-apply-arbzg-label');
+        if (!banner) return;
+
+        let requiredPause = 0;
+        if (totalNetMinutes > 9 * 60) {
+          requiredPause = 45;
+        } else if (totalNetMinutes > 6 * 60) {
+          requiredPause = 30;
+        }
+
+        if (requiredPause > 0 && totalPauseMinutes < requiredPause && currentReport.positionen.length > 0) {
+          requiredArbZGMissingPause = requiredPause - totalPauseMinutes;
+          textEl.textContent = `Pausen-Hinweis (ArbZG): Bei über ${requiredPause === 45 ? '9' : '6'} Std. Arbeitszeit sind mind. ${requiredPause} Min. Pause vorgeschrieben (aktuell ${totalPauseMinutes} Min.).`;
+          btnLabel.textContent = `+${requiredArbZGMissingPause} Min. Pause ergänzen`;
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+        } else {
+          requiredArbZGMissingPause = 0;
+          banner.classList.add('hidden');
+          banner.classList.remove('flex');
+        }
       }
 
       function updateSinglePositionDurationDisplay(index) {
@@ -1683,26 +1804,48 @@
               </div>
             </td>
             <td class="py-2 px-2">
-              <input
-                type="text"
-                list="list-taetigkeiten"
-                data-index="${index}"
-                data-field="taetigkeit"
-                value="${escapeHtml(pos.taetigkeit)}"
-                placeholder="Ausgeführte Tätigkeit..."
-                class="pos-input w-full px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
-              />
+              <div class="relative flex items-center">
+                <input
+                  type="text"
+                  list="list-taetigkeiten"
+                  data-index="${index}"
+                  data-field="taetigkeit"
+                  value="${escapeHtml(pos.taetigkeit)}"
+                  placeholder="Ausgeführte Tätigkeit..."
+                  class="pos-input w-full pl-2.5 pr-8 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
+                />
+                <button
+                  type="button"
+                  data-speech-index="${index}"
+                  data-speech-field="taetigkeit"
+                  title="Tätigkeit diktieren"
+                  class="speech-btn no-print absolute right-1 p-1 rounded-md text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-soft"
+                >
+                  <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </td>
             <td class="py-2 px-2">
-              <input
-                type="text"
-                list="list-materialien"
-                data-index="${index}"
-                data-field="material"
-                value="${escapeHtml(pos.material)}"
-                placeholder="Material & Menge..."
-                class="pos-input w-full px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
-              />
+              <div class="relative flex items-center">
+                <input
+                  type="text"
+                  list="list-materialien"
+                  data-index="${index}"
+                  data-field="material"
+                  value="${escapeHtml(pos.material)}"
+                  placeholder="Material & Menge..."
+                  class="pos-input w-full pl-2.5 pr-8 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
+                />
+                <button
+                  type="button"
+                  data-speech-index="${index}"
+                  data-speech-field="material"
+                  title="Material diktieren"
+                  class="speech-btn no-print absolute right-1 p-1 rounded-md text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-soft"
+                >
+                  <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </td>
             <td class="py-2 px-2">
               <input
@@ -1815,7 +1958,18 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tätigkeit</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-slate-600">Tätigkeit</label>
+                <button
+                  type="button"
+                  data-speech-index="${index}"
+                  data-speech-field="taetigkeit"
+                  class="speech-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition-soft"
+                >
+                  <i data-lucide="mic" class="w-3 h-3"></i>
+                  <span>Diktieren</span>
+                </button>
+              </div>
               <input
                 type="text"
                 list="list-taetigkeiten"
@@ -1829,7 +1983,18 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Material</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-semibold text-slate-600">Material</label>
+                  <button
+                    type="button"
+                    data-speech-index="${index}"
+                    data-speech-field="material"
+                    class="speech-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 transition-soft"
+                  >
+                    <i data-lucide="mic" class="w-3 h-3"></i>
+                    <span>Diktieren</span>
+                  </button>
+                </div>
                 <textarea
                   rows="2"
                   data-index="${index}"
@@ -1839,7 +2004,18 @@
                 >${escapeHtml(pos.material)}</textarea>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Sonstiges</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-semibold text-slate-600">Sonstiges</label>
+                  <button
+                    type="button"
+                    data-speech-index="${index}"
+                    data-speech-field="sonstiges"
+                    class="speech-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-soft"
+                  >
+                    <i data-lucide="mic" class="w-3 h-3"></i>
+                    <span>Diktieren</span>
+                  </button>
+                </div>
                 <textarea
                   rows="2"
                   data-index="${index}"
@@ -1917,7 +2093,7 @@
         gridEl.innerHTML = photos.map((photo, idx) => `
           <div class="print-photo-card bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col gap-2">
             <div class="relative aspect-4/3 w-full overflow-hidden rounded-lg bg-slate-200 border border-slate-200">
-              <img src="${photo.dataUrl}" alt="Foto ${idx + 1}" class="w-full h-full object-cover" />
+              <img src="${photo.dataUrl}" data-photo-zoom="${idx}" alt="Foto ${idx + 1}" title="Zum Vergrößern klicken" class="w-full h-full object-cover cursor-zoom-in hover:scale-[1.02] transition-transform duration-200" />
               <button
                 type="button"
                 data-photo-delete="${idx}"
@@ -2648,6 +2824,282 @@
         refreshIcons();
       }
 
+      // =========================================================================
+      // TEILEN-FUNKTION (WEB SHARE API + EXCEL/FOTOS + FALLBACK-MODAL)
+      // =========================================================================
+      function buildShareSummaryText() {
+        const germanDate = formatDateGerman(currentReport.datum);
+        let totalNetMinutes = 0;
+        let totalPauseMinutes = 0;
+
+        const lines = [
+          `LEISTUNGSNACHWEIS ${currentReport.id || ''}`,
+          `Datum: ${germanDate}`,
+          `Kunde: ${currentReport.kunde || '-'}`,
+        ];
+        if (currentReport.projekt) lines.push(`Projekt: ${currentReport.projekt}`);
+        if (currentReport.adresse) lines.push(`Einsatzort: ${currentReport.adresse.replace(/\r?\n/g, ', ')}`);
+        lines.push('', 'Positionen:');
+
+        currentReport.positionen.forEach((pos, idx) => {
+          const net = calculateNetMinutes(pos);
+          const pause = Math.max(0, parseInt(pos.pause, 10) || 0);
+          if (net !== null && net > 0) totalNetMinutes += net;
+          totalPauseMinutes += pause;
+          const dur = formatDuration(net);
+
+          let line = `${idx + 1}. ${pos.startzeit || '--:--'} - ${pos.endezeit || '--:--'} (${dur.hhmm} / ${dur.decimal})`;
+          if (pos.taetigkeit) line += `: ${pos.taetigkeit}`;
+          if (pos.material) line += ` [Material: ${pos.material}]`;
+          lines.push(line);
+        });
+
+        const totalDur = formatDuration(totalNetMinutes);
+        lines.push(
+          '',
+          `Pause gesamt: ${totalPauseMinutes} Min.`,
+          `Netto-Arbeitszeit gesamt: ${totalDur.hhmm} (${totalDur.decimal})`
+        );
+        if (currentReport.fotos && currentReport.fotos.length > 0) {
+          lines.push(`Angehängte Fotos: ${currentReport.fotos.length}`);
+        }
+        return lines.join('\n');
+      }
+
+      function buildExcelBlobAndFilename() {
+        if (typeof XLSX === 'undefined') return null;
+        const germanDate = formatDateGerman(currentReport.datum);
+        let totalNetMinutes = 0;
+        let totalPauseMinutes = 0;
+
+        const wb = XLSX.utils.book_new();
+        const sheetRows = [
+          ['LEISTUNGSNACHWEIS / STUNDENZETTEL'],
+          [],
+          ['Beleg-Nr.:', currentReport.id || '-', '', 'Datum:', germanDate],
+          ['Kunde / Auftraggeber:', currentReport.kunde || '-', '', 'Projekt / Bauvorhaben:', currentReport.projekt || '-'],
+          ['Einsatzort / Adresse:', (currentReport.adresse || '-').replace(/\r?\n/g, ', ')],
+          [],
+          ['Pos.', 'Startzeit', 'Endezeit', 'Pause (Min.)', 'Nettozeit (HH:MM)', 'Nettozeit (Std. dezimal)', 'Tätigkeit', 'Material', 'Sonstiges']
+        ];
+
+        currentReport.positionen.forEach((pos, idx) => {
+          const net = calculateNetMinutes(pos);
+          const pause = Math.max(0, parseInt(pos.pause, 10) || 0);
+          if (net !== null && net > 0) totalNetMinutes += net;
+          totalPauseMinutes += pause;
+          const hhmm = net !== null ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}` : '';
+          const decHours = net !== null ? Number((net / 60).toFixed(2)) : 0;
+          sheetRows.push([
+            idx + 1, pos.startzeit || '', pos.endezeit || '', pause, hhmm, decHours,
+            (pos.taetigkeit || '').replace(/\r?\n/g, ' '),
+            (pos.material || '').replace(/\r?\n/g, ' '),
+            (pos.sonstiges || '').replace(/\r?\n/g, ' ')
+          ]);
+        });
+
+        const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')}`;
+        const totalDecHours = Number((totalNetMinutes / 60).toFixed(2));
+        sheetRows.push(['GESAMT', '', '', totalPauseMinutes, totalHHMM, totalDecHours, `${currentReport.positionen.length} Position(en)`, '', '']);
+
+        const wsDetail = XLSX.utils.aoa_to_sheet(sheetRows);
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Stundenzettel');
+
+        const safeName = (currentReport.kunde || 'Leistungsnachweis').trim().replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').substring(0, 30);
+        const filename = `${safeName}_${currentReport.id}_${currentReport.datum || getTodayISO()}.xlsx`;
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        return { blob, filename };
+      }
+
+      async function shareCurrentReport() {
+        const title = `Leistungsnachweis ${currentReport.id} – ${currentReport.kunde || 'Stundenzettel'}`;
+        const text = buildShareSummaryText();
+
+        if (navigator.share) {
+          try {
+            const sharePayload = { title, text };
+            const filesToShare = [];
+
+            const excelData = buildExcelBlobAndFilename();
+            if (excelData) {
+              filesToShare.push(new File([excelData.blob], excelData.filename, { type: excelData.blob.type }));
+            }
+
+            if (Array.isArray(currentReport.fotos) && currentReport.fotos.length > 0) {
+              for (let i = 0; i < currentReport.fotos.length; i++) {
+                const res = await fetch(currentReport.fotos[i].dataUrl);
+                const imgBlob = await res.blob();
+                filesToShare.push(new File([imgBlob], `${currentReport.id}_Foto_${i + 1}.jpg`, { type: 'image/jpeg' }));
+              }
+            }
+
+            if (filesToShare.length > 0 && navigator.canShare && navigator.canShare({ files: filesToShare })) {
+              sharePayload.files = filesToShare;
+            }
+
+            await navigator.share(sharePayload);
+            showToast('Leistungsnachweis erfolgreich geteilt.', 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback-Modal öffnen (z. B. auf Desktop-Browsern)
+        const modal = document.getElementById('share-modal');
+        document.getElementById('share-preview-text').value = text;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        refreshIcons();
+      }
+
+      async function processSelectedPhotos(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        if (!Array.isArray(currentReport.fotos)) currentReport.fotos = [];
+        showToast('Fotos werden komprimiert...', 'info');
+
+        let addedCount = 0;
+        for (const file of files) {
+          try {
+            const dataUrl = await compressImageFile(file, 900, 0.75);
+            currentReport.fotos.push({
+              id: 'img-' + Math.random().toString(36).substring(2, 9),
+              dataUrl,
+              caption: ''
+            });
+            addedCount++;
+          } catch (err) {
+            showToast(`Fehler bei Datei „${file.name}“.`, 'error');
+          }
+        }
+
+        if (addedCount > 0) {
+          saveDraft();
+          renderPhotos();
+          showToast(`${addedCount} Foto(s) hinzugefügt.`, 'success');
+        }
+      }
+
+      // =========================================================================
+      // FOLGETAG ÜBERNEHMEN (STAMMDATEN FÜR DEN NÄCHSTEN ARBEITSTAG)
+      // =========================================================================
+      function getNextDayISO(isoDate) {
+        const base = isoDate ? new Date(isoDate + 'T12:00:00') : new Date();
+        if (isNaN(base.getTime())) return getTodayISO();
+        base.setDate(base.getDate() + 1);
+        return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      }
+
+      async function createNextDayReport() {
+        const isSaved = savedReports.some((r) => r.id === currentReport.id);
+        const hasUnsavedWork = currentReport.positionen.some((p) => p.taetigkeit.trim() || p.material.trim());
+        if (!isSaved && hasUnsavedWork) {
+          const saveFirst = await showConfirmDialog({
+            title: 'Aktuellen Nachweis vorher speichern?',
+            message: 'Soll der heutige Leistungsnachweis vor dem Wechsel auf den Folgetag im Archiv gesichert werden?',
+            confirmText: 'Ja, erst speichern',
+            confirmColor: 'brand'
+          });
+          if (saveFirst) {
+            saveCurrentReport();
+          }
+        }
+
+        const nextDate = getNextDayISO(currentReport.datum);
+        const prevKunde = currentReport.kunde || '';
+        const prevProjekt = currentReport.projekt || '';
+        const prevAdresse = currentReport.adresse || '';
+
+        currentReport = createEmptyReport(true);
+        currentReport.kunde = prevKunde;
+        currentReport.projekt = prevProjekt;
+        currentReport.adresse = prevAdresse;
+        currentReport.datum = nextDate;
+        activePositionIndex = 0;
+
+        saveDraft();
+        renderHeaderFields();
+        renderPositions();
+        renderPhotos();
+        updateArchiveBadge();
+        showToast(`Folgetag (${formatDateGerman(nextDate)}) mit Auftragsdaten angelegt.`, 'success');
+      }
+
+      // =========================================================================
+      // SPRACHEINGABE (WEB SPEECH API) FÜR BAUSTELLEN-DIKTAT
+      // =========================================================================
+      let activeRecognition = null;
+      let activeSpeechBtn = null;
+
+      function toggleSpeechDictation(btnEl, { targetType, index, field }) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          showToast('Spracheingabe wird von diesem Browser leider nicht unterstützt.', 'warning');
+          return;
+        }
+
+        if (activeRecognition) {
+          activeRecognition.stop();
+          if (activeSpeechBtn === btnEl) return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'de-DE';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        activeRecognition = recognition;
+        activeSpeechBtn = btnEl;
+
+        btnEl.classList.add('text-rose-600', 'bg-rose-50', 'animate-pulse');
+        showToast('Spracheingabe aktiv – bitte jetzt sprechen...', 'info');
+
+        recognition.onresult = (event) => {
+          const transcript = (event.results?.[0]?.[0]?.transcript || '').trim();
+          if (!transcript) return;
+          const formattedText = transcript.charAt(0).toUpperCase() + transcript.slice(1);
+
+          if (targetType === 'timer') {
+            const inp = document.getElementById('timer-task-input');
+            inp.value = inp.value.trim() ? `${inp.value.trim()}, ${formattedText}` : formattedText;
+            timerState.taskText = inp.value;
+            saveTimerState();
+          } else if (typeof index === 'number' && field && currentReport.positionen[index]) {
+            const cur = (currentReport.positionen[index][field] || '').trim();
+            currentReport.positionen[index][field] = cur ? `${cur}, ${formattedText}` : formattedText;
+            saveDraft();
+            renderPositions();
+          }
+          showToast(`Übernommen: „${formattedText}“`, 'success');
+        };
+
+        recognition.onerror = (event) => {
+          if (event.error === 'not-allowed') {
+            showToast('Mikrofon-Zugriff wurde vom Browser blockiert.', 'error');
+          } else if (event.error !== 'aborted') {
+            showToast('Spracheingabe konnte nichts erkennen.', 'warning');
+          }
+        };
+
+        recognition.onend = () => {
+          if (activeSpeechBtn) {
+            activeSpeechBtn.classList.remove('text-rose-600', 'bg-rose-50', 'animate-pulse');
+          }
+          activeRecognition = null;
+          activeSpeechBtn = null;
+        };
+
+        try {
+          recognition.start();
+        } catch (e) {
+          activeRecognition = null;
+          activeSpeechBtn = null;
+        }
+      }
+
       // Excel-Export (.xlsx)
       function exportToExcel() {
         if (typeof XLSX === 'undefined') {
@@ -2914,41 +3366,21 @@
         document.getElementById('btn-add-position-bottom').addEventListener('click', () => addNewPosition());
         document.getElementById('btn-mobile-add-pos').addEventListener('click', () => addNewPosition());
 
-        // Foto-Upload & Verwaltung
+        // Foto-Upload, Kamera & Lightbox-Verwaltung
         const inputPhotoUpload = document.getElementById('input-photo-upload');
+        const inputPhotoCamera = document.getElementById('input-photo-camera');
+
+        document.getElementById('btn-take-photo').addEventListener('click', () => {
+          inputPhotoCamera.value = '';
+          inputPhotoCamera.click();
+        });
         document.getElementById('btn-add-photo').addEventListener('click', () => {
           inputPhotoUpload.value = '';
           inputPhotoUpload.click();
         });
 
-        inputPhotoUpload.addEventListener('change', async (e) => {
-          const files = Array.from(e.target.files || []);
-          if (files.length === 0) return;
-
-          if (!Array.isArray(currentReport.fotos)) currentReport.fotos = [];
-          showToast('Fotos werden komprimiert...', 'info');
-
-          let addedCount = 0;
-          for (const file of files) {
-            try {
-              const dataUrl = await compressImageFile(file, 900, 0.75);
-              currentReport.fotos.push({
-                id: 'img-' + Math.random().toString(36).substring(2, 9),
-                dataUrl,
-                caption: ''
-              });
-              addedCount++;
-            } catch (err) {
-              showToast(`Fehler bei Datei „${file.name}“.`, 'error');
-            }
-          }
-
-          if (addedCount > 0) {
-            saveDraft();
-            renderPhotos();
-            showToast(`${addedCount} Foto(s) hinzugefügt.`, 'success');
-          }
-        });
+        inputPhotoCamera.addEventListener('change', (e) => processSelectedPhotos(e.target.files));
+        inputPhotoUpload.addEventListener('change', (e) => processSelectedPhotos(e.target.files));
 
         document.getElementById('photos-grid').addEventListener('input', (e) => {
           const idx = e.target.dataset.photoCaption;
@@ -2958,7 +3390,32 @@
           }
         });
 
+        const lightboxModal = document.getElementById('photo-lightbox-modal');
+        const closeLightbox = () => {
+          lightboxModal.classList.add('hidden');
+          lightboxModal.classList.remove('flex');
+        };
+        document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+        lightboxModal.addEventListener('click', (e) => {
+          if (e.target === lightboxModal) closeLightbox();
+        });
+
         document.getElementById('photos-grid').addEventListener('click', (e) => {
+          const zoomImg = e.target.closest('img[data-photo-zoom]');
+          if (zoomImg) {
+            const idx = parseInt(zoomImg.dataset.photoZoom, 10);
+            const photo = currentReport.fotos?.[idx];
+            if (photo) {
+              document.getElementById('lightbox-image').src = photo.dataUrl;
+              document.getElementById('lightbox-caption').textContent =
+                photo.caption ? `Foto ${idx + 1}: ${photo.caption}` : `Foto ${idx + 1}`;
+              lightboxModal.classList.remove('hidden');
+              lightboxModal.classList.add('flex');
+              refreshIcons();
+            }
+            return;
+          }
+
           const btn = e.target.closest('button[data-photo-delete]');
           if (!btn) return;
           const idx = parseInt(btn.dataset.photoDelete, 10);
@@ -2970,9 +3427,80 @@
           }
         });
 
+        // Teilen-Buttons & Modal
+        const shareModal = document.getElementById('share-modal');
+        const closeShareModal = () => {
+          shareModal.classList.add('hidden');
+          shareModal.classList.remove('flex');
+        };
+
+        document.getElementById('btn-share-report').addEventListener('click', shareCurrentReport);
+        document.getElementById('btn-mobile-share').addEventListener('click', shareCurrentReport);
+        document.getElementById('close-share-modal-btn').addEventListener('click', closeShareModal);
+        shareModal.addEventListener('click', (e) => {
+          if (e.target === shareModal) closeShareModal();
+        });
+
+        document.getElementById('btn-share-copy').addEventListener('click', async () => {
+          const text = document.getElementById('share-preview-text').value;
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('Zusammenfassung in die Zwischenablage kopiert!', 'success');
+          } catch (err) {
+            const ta = document.getElementById('share-preview-text');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Zusammenfassung kopiert!', 'success');
+          }
+        });
+
+        document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
+          const text = document.getElementById('share-preview-text').value;
+          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+        });
+
+        document.getElementById('btn-share-mail').addEventListener('click', () => {
+          const subject = `Leistungsnachweis ${currentReport.id} – ${currentReport.kunde || 'Stundenzettel'}`;
+          const body = document.getElementById('share-preview-text').value;
+          window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        });
+
         document.getElementById('btn-save-report').addEventListener('click', saveCurrentReport);
         document.getElementById('btn-mobile-save').addEventListener('click', saveCurrentReport);
         document.getElementById('btn-new-report').addEventListener('click', startNewReport);
+        document.getElementById('btn-next-day-report').addEventListener('click', createNextDayReport);
+
+        document.getElementById('btn-apply-arbzg-pause').addEventListener('click', () => {
+          if (requiredArbZGMissingPause <= 0 || currentReport.positionen.length === 0) return;
+          let longestIdx = 0;
+          let maxRaw = -1;
+          currentReport.positionen.forEach((p, i) => {
+            const raw = calculateRawMinutes(p.startzeit, p.endezeit) || 0;
+            if (raw > maxRaw) {
+              maxRaw = raw;
+              longestIdx = i;
+            }
+          });
+          currentReport.positionen[longestIdx].pause =
+            (parseInt(currentReport.positionen[longestIdx].pause, 10) || 0) + requiredArbZGMissingPause;
+          saveDraft();
+          renderPositions();
+          showToast(`${requiredArbZGMissingPause} Min. Pause in Pos. ${longestIdx + 1} ergänzt.`, 'success');
+        });
+
+        document.addEventListener('click', (e) => {
+          const speechBtn = e.target.closest('button.speech-btn');
+          if (!speechBtn) return;
+          if (speechBtn.dataset.speechTarget === 'timer') {
+            toggleSpeechDictation(speechBtn, { targetType: 'timer' });
+          } else if (speechBtn.dataset.speechIndex !== undefined) {
+            toggleSpeechDictation(speechBtn, {
+              targetType: 'position',
+              index: parseInt(speechBtn.dataset.speechIndex, 10),
+              field: speechBtn.dataset.speechField
+            });
+          }
+        });
 
         document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
         document.getElementById('btn-mobile-excel').addEventListener('click', exportToExcel);
@@ -3316,6 +3844,8 @@
           } else if (e.key === 'Escape') {
             if (!historyDrawer.classList.contains('hidden')) closeHistoryDrawer();
             if (!mdDrawer.classList.contains('hidden')) closeMdDrawer();
+            if (!lightboxModal.classList.contains('hidden')) closeLightbox();
+            if (!shareModal.classList.contains('hidden')) closeShareModal();
           }
         });
       }

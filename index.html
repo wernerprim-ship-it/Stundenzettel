@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Leistungsnachweis & Stundenzettel WP V.30.11.26</title>
+ <title>Leistungsnachweis & Stundenzettel WP 301126</title>
  <!-- Tailwind CSS -->
  <script src="https://cdn.tailwindcss.com"></script>
  <!-- Google Font: Inter -->
@@ -750,7 +750,7 @@
  <button id="btn-open-history" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft">
  <i data-lucide="history" class="w-4 h-4 text-slate-600"></i>
  <span>Archiv</span>
- <span id="history-badge" class="px-1.5 py-0.2 text-xs font-semibold rounded-md bg-brand-50 text-brand-700 border border-brand-200">0</span>
+ <span id="history-badge" class="px-1.5 py-0.5 text-xs font-semibold rounded-md bg-brand-50 text-brand-700 border border-brand-200">0</span>
  </button>
 
  <button id="btn-save-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-soft" title="Speichern (Strg + S)">
@@ -1316,7 +1316,7 @@
  const hhmm = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} Std.`;
  const dec = `${(minutes / 60).toFixed(2).replace('.', ',')} h`;
  return { hhmm, decimal: dec };
- 
+ }
 
  function escapeHtml(str) {
  if (str === null || str === undefined) return '';
@@ -2283,11 +2283,7 @@
 
  activePositionIndex = index;
 
- if (field === 'pause') {
- currentReport.positionen[index].pause = Math.max(0, parseInt(target.value, 10) || 0);
- } else {
  currentReport.positionen[index][field] = target.value;
- }
 
  saveDraft();
 
@@ -2295,7 +2291,7 @@
  if (inp !== target) inp.value = target.value;
  });
 
- if (field === 'startzeit' || field === 'endezeit' || field === 'pause') {
+ if (field === 'startzeit' || field === 'endezeit') {
  updateSinglePositionDurationDisplay(index);
  updateTotals();
  }
@@ -2322,10 +2318,6 @@
  renderPositions();
  } else if (action === 'now-end') {
  currentReport.positionen[index].endezeit = getCurrentHHMM();
- saveDraft();
- renderPositions();
- } else if (action === 'set-pause') {
- currentReport.positionen[index].pause = parseInt(btn.dataset.minutes, 10) || 0;
  saveDraft();
  renderPositions();
  } else if (action === 'move-up' && index > 0) {
@@ -3254,7 +3246,6 @@
  function buildShareSummaryText() {
  const germanDate = formatDateGerman(currentReport.datum);
  let totalNetMinutes = 0;
- let totalPauseMinutes = 0;
 
  const lines = [
  `LEISTUNGSNACHWEIS ${currentReport.id || ''}`,

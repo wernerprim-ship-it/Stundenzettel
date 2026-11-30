@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Leistungsnachweis & Stundenzettel WP 301126</title>
+ <title>Leistungsnachweis & Stundenzettel WP</title>
  <!-- Tailwind CSS -->
  <script src="https://cdn.tailwindcss.com"></script>
  <!-- Google Font: Inter -->
@@ -956,12 +956,21 @@
  </div>
  </div>
 
- <div class="flex flex-wrap items-center gap-1.5 pt-1 no-print">
+ <div class="space-y-1.5 pt-1 no-print">
+ <div class="flex flex-wrap items-center gap-1.5">
  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
  <i data-lucide="zap" class="w-3 h-3 text-amber-500"></i>
  Schnell-Tätigkeit:
  </span>
  <div id="quick-task-chips" class="flex flex-wrap items-center gap-1.5"></div>
+ </div>
+ <div class="flex flex-wrap items-center gap-1.5">
+ <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
+ <i data-lucide="package" class="w-3 h-3 text-emerald-600"></i>
+ Schnell-Material:
+ </span>
+ <div id="quick-material-chips" class="flex flex-wrap items-center gap-1.5"></div>
+ </div>
  </div>
  </div>
 
@@ -1087,6 +1096,14 @@
  </div>
 
  <div class="flex flex-wrap items-center gap-2 no-print">
+ <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 transition-soft select-none" title="Datum, Uhrzeit und optional GPS-Koordinaten unten rechts ins Foto einbrennen">
+ <input id="toggle-photo-stamp" type="checkbox" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" />
+ <span class="text-xs font-medium text-slate-700">Zeitstempel</span>
+ </label>
+ <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 transition-soft select-none" title="GPS-Standort beim Fotografieren abfragen und im Zeitstempel vermerken">
+ <input id="toggle-photo-gps" type="checkbox" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" />
+ <span class="text-xs font-medium text-slate-700">GPS</span>
+ </label>
  <input id="input-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" />
  <input id="input-photo-upload" type="file" accept="image/*" multiple class="hidden" />
  <button id="btn-take-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-2xs transition-soft">
@@ -1167,17 +1184,30 @@
  ];
 
  const DEFAULT_MATERIALS = [
- 'Befestigungsmaterial / Dübel & Schrauben',
+ 'Dübel & Schrauben',
  'Silikon / Dichtstoff',
- 'Installationsrohr & Fittinge',
- 'Kabel / Leitungen',
- 'Klein- & Verbrauchsmaterial'
+ 'Kleinmaterial',
+ 'Montageschaum / PU-Schaum',
+ 'Holzleim / Klebstoff',
+ 'Beschläge / Scharniere',
+ 'Schleifmittel & Verbrauchsmaterial',
+ 'Kabel / Leitungen'
+ ];
+
+ const PHOTO_TAGS = [
+ { value: '', label: 'Ohne Tag', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' },
+ { value: 'Vorher', label: 'Vorher', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' },
+ { value: 'Nachher', label: 'Nachher', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+ { value: 'Mangel', label: 'Mangel', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
+ { value: 'Material', label: 'Material', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' }
  ];
 
  let uiPrefs = {
  viewMode: window.innerWidth >= 1024 ? 'table' : 'cards',
  roundTo15: false,
- headerCollapsed: false
+ headerCollapsed: false,
+ photoStamp: true,
+ photoGps: false
  };
 
  const DEFAULT_COMPANY_DATA = {
@@ -1683,6 +1713,20 @@
  `).join('');
  }
 
+ function renderQuickMaterialChips() {
+ const container = document.getElementById('quick-material-chips');
+ if (!container) return;
+ container.innerHTML = DEFAULT_MATERIALS.map((mat) => `
+ <button
+ type="button"
+ data-quick-material="${escapeHtml(mat)}"
+ class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 border border-emerald-200/70 transition-soft"
+ >
+ + ${escapeHtml(mat)}
+ </button>
+ `).join('');
+ }
+
  function applyViewMode() {
  const btnCards = document.getElementById('btn-view-cards');
  const btnTable = document.getElementById('btn-view-table');
@@ -2144,9 +2188,37 @@
  }
 
  // =========================================================================
- // FOTO-DOKUMENTATION (KOMPRIMIERUNG, SICHTBARES RENDERING & DOWNLOAD)
+ // FOTO-DOKUMENTATION (KOMPRIMIERUNG, ZEITSTEMPEL, GPS, TAGGING & RENDERING)
  // =========================================================================
- function compressImageFile(file, maxWidth = 800, quality = 0.68) {
+ function getCurrentPositionOptional(timeoutMs = 3500) {
+ return new Promise((resolve) => {
+ if (!navigator.geolocation) {
+ resolve(null);
+ return;
+ }
+ navigator.geolocation.getCurrentPosition(
+ (pos) => {
+ resolve({
+ lat: pos.coords.latitude.toFixed(5),
+ lon: pos.coords.longitude.toFixed(5)
+ });
+ },
+ () => resolve(null),
+ { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+ );
+ });
+ }
+
+ function formatPhotoTimestamp(dateObj = new Date()) {
+ const d = String(dateObj.getDate()).padStart(2, '0');
+ const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+ const y = dateObj.getFullYear();
+ const hh = String(dateObj.getHours()).padStart(2, '0');
+ const mm = String(dateObj.getMinutes()).padStart(2, '0');
+ return `${d}.${m}.${y} ${hh}:${mm}`;
+ }
+
+ function compressImageFile(file, maxWidth = 800, quality = 0.68, stampText = '') {
  return new Promise((resolve, reject) => {
  const reader = new FileReader();
  reader.onload = (event) => {
@@ -2168,6 +2240,32 @@
  ctx.fillRect(0, 0, width, height);
  ctx.drawImage(img, 0, 0, width, height);
 
+ if (stampText) {
+ const fontSize = Math.max(12, Math.round(width * 0.022));
+ ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+ const padX = Math.round(fontSize * 0.65);
+ const padY = Math.round(fontSize * 0.4);
+ const textMetrics = ctx.measureText(stampText);
+ const boxW = textMetrics.width + padX * 2;
+ const boxH = fontSize + padY * 2;
+ const margin = Math.max(8, Math.round(width * 0.015));
+ const boxX = width - boxW - margin;
+ const boxY = height - boxH - margin;
+
+ ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+ ctx.beginPath();
+ if (ctx.roundRect) {
+ ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+ } else {
+ ctx.rect(boxX, boxY, boxW, boxH);
+ }
+ ctx.fill();
+
+ ctx.fillStyle = '#f8fafc';
+ ctx.textBaseline = 'middle';
+ ctx.fillText(stampText, boxX + padX, boxY + boxH / 2);
+ }
+
  const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
  resolve({ dataUrl: compressedDataUrl, width, height });
  };
@@ -2177,6 +2275,13 @@
  reader.onerror = (err) => reject(err);
  reader.readAsDataURL(file);
  });
+ }
+
+ function getPhotoTagBadgeHtml(tagValue, extraClasses = '') {
+ if (!tagValue) return '';
+ const found = PHOTO_TAGS.find((t) => t.value === tagValue);
+ const cls = found ? found.badgeClass : 'bg-slate-100 text-slate-700 border-slate-200';
+ return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${cls} ${extraClasses}">${escapeHtml(tagValue)}</span>`;
  }
 
  function renderPhotos() {
@@ -2202,7 +2307,22 @@
  gridEl.classList.remove('hidden');
  gridEl.classList.add('grid');
 
- gridEl.innerHTML = photos.map((photo, idx) => `
+ gridEl.innerHTML = photos.map((photo, idx) => {
+ const activeTag = photo.tag || '';
+ const tagButtonsHtml = PHOTO_TAGS.filter((t) => t.value !== '').map((t) => {
+ const isSelected = activeTag === t.value;
+ const btnStyle = isSelected
+ ? `${t.badgeClass} ring-1 ring-slate-400/50 font-bold`
+ : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 font-medium';
+ return `<button type="button" data-photo-tag-idx="${idx}" data-photo-tag-val="${escapeHtml(t.value)}" class="px-2 py-0.5 rounded-md text-[11px] border transition-soft ${btnStyle}">${escapeHtml(t.label)}</button>`;
+ }).join('');
+
+ const metaParts = [];
+ if (photo.timestamp) metaParts.push(photo.timestamp);
+ if (photo.gpsText) metaParts.push(`GPS: ${photo.gpsText}`);
+ const metaLine = metaParts.join(' • ');
+
+ return `
  <div class="print-photo-card bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col gap-2">
  <div class="relative aspect-[4/3] h-48 sm:h-52 w-full overflow-hidden rounded-lg bg-slate-200 border border-slate-200">
  <img
@@ -2220,10 +2340,19 @@
  >
  <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
  </button>
- <span class="no-print absolute bottom-2 left-2 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[11px] font-semibold">
+ <div class="no-print absolute top-2 left-2 flex items-center gap-1.5">
+ <span class="px-2 py-0.5 rounded bg-slate-900/75 text-white text-[11px] font-semibold">
  Foto ${idx + 1}
  </span>
+ ${getPhotoTagBadgeHtml(activeTag, 'shadow-2xs')}
  </div>
+ </div>
+
+ <!-- Schnell-Tagging (Vorher / Nachher / Mangel / Material) -->
+ <div class="no-print flex flex-wrap items-center gap-1">
+ ${tagButtonsHtml}
+ </div>
+
  <input
  type="text"
  data-photo-caption="${idx}"
@@ -2231,11 +2360,19 @@
  placeholder="Bildbeschreibung (optional)..."
  class="no-print w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
  />
+
+ ${metaLine ? `<div class="no-print text-[11px] text-slate-400 flex items-center gap-1 px-0.5"><i data-lucide="clock" class="w-3 h-3 shrink-0"></i><span class="truncate">${escapeHtml(metaLine)}</span></div>` : ''}
+
  <div class="hidden print-photo-caption">
- <strong>Foto ${idx + 1}:</strong> <span id="print-caption-text-${idx}">${escapeHtml(photo.caption || 'Ohne Beschreibung')}</span>
+ <div class="flex items-center justify-between gap-2">
+ <strong>Foto ${idx + 1}${activeTag ? ` [${escapeHtml(activeTag.toUpperCase())}]` : ''}:</strong>
+ ${metaLine ? `<span class="text-[7.5pt] text-slate-500">${escapeHtml(metaLine)}</span>` : ''}
+ </div>
+ <div id="print-caption-text-${idx}">${escapeHtml(photo.caption || 'Ohne Beschreibung')}</div>
  </div>
  </div>
- `).join('');
+ `;
+ }).join('');
 
  refreshIcons();
  }
@@ -3158,32 +3295,34 @@
  if (photos.length > 0) {
  const wsPhotos = wb.addWorksheet('Fotodokumentation');
  wsPhotos.columns = [
- { width: 14 }, // Spalte A: Foto-Nr.
- { width: 38 }, // Spalte B: Beschreibung
- { width: 52 } // Spalte C: Eingebettetes Bild (~365 px breit)
+ { width: 12 }, // Spalte A: Foto-Nr.
+ { width: 16 }, // Spalte B: Kategorie / Tag
+ { width: 38 }, // Spalte C: Beschreibung & Zeitstempel/GPS
+ { width: 52 } // Spalte D: Eingebettetes Bild (~340 px breit)
  ];
 
  const pTitle = wsPhotos.addRow(['FOTODOKUMENTATION ZUM LEISTUNGSNACHWEIS']);
  pTitle.height = 26;
  pTitle.font = { size: 14, bold: true, color: { argb: 'FF0F172A' } };
- wsPhotos.mergeCells('A1:C1');
+ wsPhotos.mergeCells('A1:D1');
 
  const pMeta = wsPhotos.addRow([
  `Beleg-Nr.: ${currentReport.id || '-'}`,
  `Datum: ${germanDate}`,
- `Kunde: ${currentReport.kunde || '-'}`
+ `Kunde: ${currentReport.kunde || '-'}`,
+ ''
  ]);
  pMeta.font = { bold: true, color: { argb: 'FF475569' } };
 
  wsPhotos.addRow([]);
 
- const pHeader = wsPhotos.addRow(['Foto-Nr.', 'Bildbeschreibung / Bemerkung', 'Aufnahme (eingebettet)']);
+ const pHeader = wsPhotos.addRow(['Foto-Nr.', 'Status / Tag', 'Bildbeschreibung & Zeitstempel', 'Aufnahme (eingebettet)']);
  pHeader.height = 22;
  pHeader.eachCell((cell, colNum) => {
  cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
  cell.border = thinBorder;
- cell.alignment = { vertical: 'middle', horizontal: colNum === 1 ? 'center' : 'left' };
+ cell.alignment = { vertical: 'middle', horizontal: colNum <= 2 ? 'center' : 'left' };
  });
 
  const targetDisplayWidthPx = 340;
@@ -3195,26 +3334,33 @@
  const displayW = Math.round(origW * scale);
  const displayH = Math.round(origH * scale);
 
+ const descClean = (photo.caption || 'Ohne Beschreibung').replace(/\r?\n/g, ' ');
+ const metaParts = [];
+ if (photo.timestamp) metaParts.push(`Aufnahme: ${photo.timestamp}`);
+ if (photo.gpsText) metaParts.push(`GPS: ${photo.gpsText}`);
+ const fullDesc = metaParts.length > 0 ? `${descClean}\n(${metaParts.join(' | ')})` : descClean;
+
  const rowObj = wsPhotos.addRow([
  `Foto ${idx + 1}`,
- (photo.caption || 'Ohne Beschreibung').replace(/\r?\n/g, ' '),
+ photo.tag || '-',
+ fullDesc,
  ''
  ]);
 
  // Zeilenhöhe in Punkten (1 px ≈ 0.75 pt) + Innenabstand
- rowObj.height = Math.max(110, Math.round(displayH * 0.75) + 16);
+ rowObj.height = Math.max(115, Math.round(displayH * 0.75) + 18);
 
  rowObj.eachCell((cell, colNum) => {
  cell.border = thinBorder;
  cell.alignment = {
  vertical: 'top',
- horizontal: colNum === 1 ? 'center' : 'left',
+ horizontal: colNum <= 2 ? 'center' : 'left',
  wrapText: true
  };
- if (colNum === 1) cell.font = { bold: true };
+ if (colNum === 1 || (colNum === 2 && photo.tag)) cell.font = { bold: true };
  });
 
- // Bild in Workbook registrieren und in Spalte C (Index 2) verankern
+ // Bild in Workbook registrieren und in Spalte D (Index 3) verankern
  const base64Data = photo.dataUrl.includes(',')
  ? photo.dataUrl.split(',')[1]
  : photo.dataUrl;
@@ -3226,7 +3372,7 @@
 
  const zeroBasedRow = rowObj.number - 1;
  wsPhotos.addImage(imageId, {
- tl: { col: 2.04, row: zeroBasedRow + 0.06 },
+ tl: { col: 3.04, row: zeroBasedRow + 0.06 },
  ext: { width: displayW, height: displayH },
  editAs: 'oneCell'
  });
@@ -3277,8 +3423,10 @@
  if (photos.length > 0) {
  lines.push('', `Fotodokumentation (${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'}):`);
  photos.forEach((p, idx) => {
+ const tagPart = p.tag ? ` [${p.tag}]` : '';
  const desc = (p.caption || '').trim();
- lines.push(`- Foto ${idx + 1}${desc ? `: ${desc}` : ''}`);
+ const timePart = p.timestamp ? ` (${p.timestamp})` : '';
+ lines.push(`- Foto ${idx + 1}${tagPart}${desc ? `: ${desc}` : ''}${timePart}`);
  });
  }
  return lines.join('\n');
@@ -3342,16 +3490,33 @@
  if (!Array.isArray(currentReport.fotos)) currentReport.fotos = [];
  showToast('Fotos werden verarbeitet...', 'info');
 
+ let gpsCoords = null;
+ if (uiPrefs.photoGps) {
+ gpsCoords = await getCurrentPositionOptional(3500);
+ }
+
  let addedCount = 0;
  for (const file of files) {
  try {
- const compressed = await compressImageFile(file, 800, 0.68);
+ const fileDate = file.lastModified ? new Date(file.lastModified) : new Date();
+ const timestampStr = formatPhotoTimestamp(fileDate);
+ const gpsStr = gpsCoords ? `${gpsCoords.lat}, ${gpsCoords.lon}` : '';
+
+ let stampText = '';
+ if (uiPrefs.photoStamp) {
+ stampText = gpsStr ? `${timestampStr} | GPS ${gpsStr}` : timestampStr;
+ }
+
+ const compressed = await compressImageFile(file, 800, 0.68, stampText);
  currentReport.fotos.push({
  id: 'img-' + Math.random().toString(36).substring(2, 9),
  dataUrl: compressed.dataUrl,
  width: compressed.width,
  height: compressed.height,
- caption: ''
+ caption: '',
+ tag: '',
+ timestamp: timestampStr,
+ gpsText: gpsStr
  });
  addedCount++;
  } catch (err) {
@@ -3511,7 +3676,7 @@
  const germanDate = formatDateGerman(currentReport.datum);
  const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
  const photoSummary = photos.length > 0
- ? `${photos.length} Foto(s): ` + photos.map((p, i) => `Foto ${i + 1}${p.caption ? ` (${p.caption})` : ''}`).join(', ')
+ ? `${photos.length} Foto(s): ` + photos.map((p, i) => `Foto ${i + 1}${p.tag ? ` [${p.tag}]` : ''}${p.caption ? ` (${p.caption})` : ''}`).join(', ')
  : 'Keine Fotos';
 
  currentReport.positionen.forEach((pos, idx) => {
@@ -3630,6 +3795,23 @@
  showToast(`„${taskText}“ in Pos. ${targetIdx + 1} eingefügt.`, 'info');
  });
 
+ document.getElementById('quick-material-chips').addEventListener('click', (e) => {
+ const chip = e.target.closest('button[data-quick-material]');
+ if (!chip) return;
+ const matText = chip.dataset.quickMaterial;
+
+ if (currentReport.positionen.length === 0) {
+ addNewPosition(createEmptyPosition('07:30', '12:00'));
+ }
+
+ const targetIdx = Math.min(activePositionIndex, currentReport.positionen.length - 1);
+ const pos = currentReport.positionen[targetIdx];
+ pos.material = pos.material.trim() ? `${pos.material.trim()}, ${matText}` : matText;
+ saveDraft();
+ renderPositions();
+ showToast(`Material „${matText}“ in Pos. ${targetIdx + 1} eingefügt.`, 'info');
+ });
+
  elTableBody.addEventListener('input', handlePositionInput);
  elViewCardsWrapper.addEventListener('input', handlePositionInput);
  elTableBody.addEventListener('click', handlePositionClick);
@@ -3639,7 +3821,24 @@
  document.getElementById('btn-add-position-bottom').addEventListener('click', () => addNewPosition());
  document.getElementById('btn-mobile-add-pos').addEventListener('click', () => addNewPosition());
 
- // Foto-Upload, Kamera & Lightbox-Verwaltung
+ // Foto-Upload, Kamera, Zeitstempel/GPS, Tagging & Lightbox-Verwaltung
+ const togglePhotoStamp = document.getElementById('toggle-photo-stamp');
+ const togglePhotoGps = document.getElementById('toggle-photo-gps');
+ togglePhotoStamp.checked = uiPrefs.photoStamp !== false;
+ togglePhotoGps.checked = Boolean(uiPrefs.photoGps);
+
+ togglePhotoStamp.addEventListener('change', (e) => {
+ uiPrefs.photoStamp = e.target.checked;
+ savePrefs();
+ showToast(uiPrefs.photoStamp ? 'Zeitstempel im Bild aktiviert.' : 'Zeitstempel im Bild deaktiviert.', 'info');
+ });
+
+ togglePhotoGps.addEventListener('change', (e) => {
+ uiPrefs.photoGps = e.target.checked;
+ savePrefs();
+ showToast(uiPrefs.photoGps ? 'GPS-Standort für neue Fotos aktiviert.' : 'GPS-Standort deaktiviert.', 'info');
+ });
+
  const inputPhotoUpload = document.getElementById('input-photo-upload');
  const inputPhotoCamera = document.getElementById('input-photo-camera');
 
@@ -3678,6 +3877,19 @@
  });
 
  document.getElementById('photos-grid').addEventListener('click', (e) => {
+ const tagBtn = e.target.closest('button[data-photo-tag-idx]');
+ if (tagBtn) {
+ e.stopPropagation();
+ const idx = parseInt(tagBtn.dataset.photoTagIdx, 10);
+ const val = tagBtn.dataset.photoTagVal || '';
+ if (!isNaN(idx) && currentReport.fotos?.[idx]) {
+ currentReport.fotos[idx].tag = currentReport.fotos[idx].tag === val ? '' : val;
+ saveDraft();
+ renderPhotos();
+ }
+ return;
+ }
+
  const delBtn = e.target.closest('button[data-photo-delete]');
  if (delBtn) {
  e.stopPropagation();
@@ -3697,8 +3909,9 @@
  const photo = currentReport.fotos?.[idx];
  if (photo) {
  document.getElementById('lightbox-image').src = photo.dataUrl;
+ const tagLabel = photo.tag ? ` [${photo.tag}]` : '';
  document.getElementById('lightbox-caption').textContent =
- photo.caption ? `Foto ${idx + 1}: ${photo.caption}` : `Foto ${idx + 1}`;
+ photo.caption ? `Foto ${idx + 1}${tagLabel}: ${photo.caption}` : `Foto ${idx + 1}${tagLabel}`;
  lightboxModal.classList.remove('hidden');
  lightboxModal.classList.add('flex');
  refreshIcons();
@@ -4187,6 +4400,7 @@
  loadAllStorage();
  renderDatalists();
  renderQuickTaskChips();
+ renderQuickMaterialChips();
  renderHeaderFields();
  applyViewMode();
  renderPositions();

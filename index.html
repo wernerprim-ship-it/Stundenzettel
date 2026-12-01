@@ -112,6 +112,10 @@
  touch-action: none;
  cursor: crosshair;
  }
+ .sig-canvas.sig-locked {
+ pointer-events: none;
+ cursor: default;
+ }
 
  /* DIN-A4 Drucklayout (optimiert für 1 kompakte Hauptseite + optional Anlage Fotos) */
  @media print {
@@ -302,7 +306,7 @@
  </div>
  <div>
  <div class="text-sm font-bold text-slate-900">Mit Start-, Endezeiten &amp; Dauer</div>
- <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Vollständige Zeiterfassung inklusive „Start“, „Ende“, „Dauer (HH:MM)“ und „Std.“.</div>
+ <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Vollständige Zeiterfassung inklusive „Start“, „Ende“ und „Dauer (HH:MM)“.</div>
  </div>
  </button>
 
@@ -312,7 +316,7 @@
  </div>
  <div>
  <div class="text-sm font-bold text-slate-900">Ohne Start- und Endezeiten (nur Dauer)</div>
- <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Kompakte Tabelle nur mit Dauer (HH:MM) und Dezimalstunden – ohne Uhrzeit-Spalten.</div>
+ <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Kompakte Tabelle nur mit Dauer (HH:MM) – ohne Start- und Endezeit-Spalten.</div>
  </div>
  </button>
 
@@ -966,7 +970,7 @@
  <!-- Dokumenttitel & Belegdaten -->
  <div class="flex justify-between items-end pt-3">
  <div>
- <h1 class="text-lg font-bold uppercase tracking-wide text-slate-900">Leistungsnachweis / Stundenzettel</h1>
+ <h1 class="text-lg font-bold uppercase tracking-wide text-slate-900">Leistungsnachweis</h1>
  <p class="text-[11px] text-slate-600 mt-0.5">Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten und Materialverbrauch</p>
  </div>
  <div class="text-right text-xs">
@@ -1277,16 +1281,20 @@
  <div class="mb-2 flex items-center gap-2">
  <div class="relative flex-1 no-print">
  <i data-lucide="map-pin" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
- <input id="input-sig-place-contractor" type="text" placeholder="Ort, Datum (Auftragnehmer)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
+ <input id="input-sig-place-contractor" type="text" placeholder="Ort, Datum (Auftragnehmer)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 disabled:opacity-65 disabled:cursor-not-allowed" />
  </div>
+ <button type="button" data-toggle-sig-edit="contractor" id="btn-toggle-sig-contractor" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
+ <i data-lucide="lock" class="w-3 h-3"></i>
+ <span>Bearbeiten: Aus</span>
+ </button>
  <div id="print-sig-place-contractor" class="hidden print-only text-xs font-semibold text-slate-800"></div>
  </div>
- <div class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-50/90 border border-dashed border-slate-300 overflow-hidden">
- <canvas id="sig-canvas-contractor" class="sig-canvas w-full h-full block"></canvas>
- <span id="sig-placeholder-contractor" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none">
- Hier unterschreiben (Auftragnehmer)
+ <div id="sig-box-contractor" class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
+ <canvas id="sig-canvas-contractor" class="sig-canvas sig-locked w-full h-full block"></canvas>
+ <span id="sig-placeholder-contractor" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none px-3 text-center">
+ Zum Unterschreiben „Bearbeiten“ einschalten
  </span>
- <button type="button" data-clear-sig="contractor" title="Unterschrift löschen" class="no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/90 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
+ <button type="button" data-clear-sig="contractor" id="btn-clear-sig-contractor" title="Unterschrift löschen" class="hidden no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
  <i data-lucide="eraser" class="w-3 h-3"></i>
  <span>Löschen</span>
  </button>
@@ -1301,16 +1309,20 @@
  <div class="mb-2 flex items-center gap-2">
  <div class="relative flex-1 no-print">
  <i data-lucide="map-pin" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
- <input id="input-sig-place-customer" type="text" placeholder="Ort, Datum (Auftraggeber)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
+ <input id="input-sig-place-customer" type="text" placeholder="Ort, Datum (Auftraggeber)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 disabled:opacity-65 disabled:cursor-not-allowed" />
  </div>
+ <button type="button" data-toggle-sig-edit="customer" id="btn-toggle-sig-customer" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
+ <i data-lucide="lock" class="w-3 h-3"></i>
+ <span>Bearbeiten: Aus</span>
+ </button>
  <div id="print-sig-place-customer" class="hidden print-only text-xs font-semibold text-slate-800"></div>
  </div>
- <div class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-50/90 border border-dashed border-slate-300 overflow-hidden">
- <canvas id="sig-canvas-customer" class="sig-canvas w-full h-full block"></canvas>
- <span id="sig-placeholder-customer" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none">
- Hier unterschreiben (Kunde / Auftraggeber)
+ <div id="sig-box-customer" class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
+ <canvas id="sig-canvas-customer" class="sig-canvas sig-locked w-full h-full block"></canvas>
+ <span id="sig-placeholder-customer" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none px-3 text-center">
+ Zum Unterschreiben „Bearbeiten“ einschalten
  </span>
- <button type="button" data-clear-sig="customer" title="Unterschrift löschen" class="no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/90 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
+ <button type="button" data-clear-sig="customer" id="btn-clear-sig-customer" title="Unterschrift löschen" class="hidden no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
  <i data-lucide="eraser" class="w-3 h-3"></i>
  <span>Löschen</span>
  </button>
@@ -3448,6 +3460,8 @@
  if (!ok) return;
  }
 
+ signatureEditMode.contractor = false;
+ signatureEditMode.customer = false;
  currentReport = createEmptyReport(true);
  activePositionIndex = 0;
  saveDraft();
@@ -3531,6 +3545,58 @@
  // DIGITALE TOUCH-UNTERSCHRIFTEN (CANVAS ENGINE)
  // =========================================================================
  const signaturePads = {};
+ const signatureEditMode = {
+ contractor: false,
+ customer: false
+ };
+
+ function setSignatureEditMode(role, enabled) {
+ signatureEditMode[role] = Boolean(enabled);
+ const isEnabled = signatureEditMode[role];
+
+ const btn = document.getElementById(`btn-toggle-sig-${role}`);
+ const box = document.getElementById(`sig-box-${role}`);
+ const canvas = document.getElementById(`sig-canvas-${role}`);
+ const placeholder = document.getElementById(`sig-placeholder-${role}`);
+ const clearBtn = document.getElementById(`btn-clear-sig-${role}`);
+ const placeInput = document.getElementById(`input-sig-place-${role}`);
+
+ if (btn) {
+ btn.className = isEnabled
+ ? 'no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-brand-600 text-white border-brand-700 hover:bg-brand-700 shadow-2xs'
+ : 'no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+ btn.innerHTML = isEnabled
+ ? '<i data-lucide="pen-tool" class="w-3 h-3"></i><span>Bearbeiten: Ein</span>'
+ : '<i data-lucide="lock" class="w-3 h-3"></i><span>Bearbeiten: Aus</span>';
+ }
+
+ if (box) {
+ box.className = isEnabled
+ ? 'sig-pad-box relative h-24 w-full rounded-xl bg-white border-2 border-dashed border-brand-400 ring-2 ring-brand-500/15 overflow-hidden transition-soft'
+ : 'sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft';
+ }
+
+ if (canvas) {
+ canvas.classList.toggle('sig-locked', !isEnabled);
+ }
+
+ if (placeholder) {
+ const defaultLabel = role === 'contractor'
+ ? 'Hier unterschreiben (Auftragnehmer)'
+ : 'Hier unterschreiben (Kunde / Auftraggeber)';
+ placeholder.textContent = isEnabled ? defaultLabel : 'Zum Unterschreiben „Bearbeiten“ einschalten';
+ }
+
+ if (clearBtn) {
+ clearBtn.classList.toggle('hidden', !isEnabled);
+ }
+
+ if (placeInput) {
+ placeInput.disabled = !isEnabled;
+ }
+
+ refreshIcons();
+ }
 
  function initSignaturePad(role, canvasId, placeholderId) {
  const canvas = document.getElementById(canvasId);
@@ -3590,6 +3656,7 @@
  };
 
  canvas.addEventListener('pointerdown', (e) => {
+ if (!signatureEditMode[role]) return;
  if (e.button !== 0 && e.pointerType === 'mouse') return;
  e.preventDefault();
  canvas.setPointerCapture(e.pointerId);
@@ -3679,6 +3746,8 @@
 
  if (signaturePads.contractor) signaturePads.contractor.renderFromReport();
  if (signaturePads.customer) signaturePads.customer.renderFromReport();
+ setSignatureEditMode('contractor', signatureEditMode.contractor);
+ setSignatureEditMode('customer', signatureEditMode.customer);
  }
 
  // =========================================================================
@@ -3851,7 +3920,7 @@
  children: [
  new Paragraph({
  spacing: { after: 20 },
- children: [new TextRun({ text: 'LEISTUNGSNACHWEIS / STUNDENZETTEL', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
+ children: [new TextRun({ text: 'LEISTUNGSNACHWEIS ', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
  }),
  new Paragraph({
  children: [new TextRun({ text: 'Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten und Materialverbrauch', size: 17, color: '64748B', font: 'Calibri' })]
@@ -3937,20 +4006,19 @@
  const isNoTimeMode = timeMode === 'none';
 
  const colWidths = isFullMode
- ? [6, 9, 9, 11, 9, 24, 18, 14] // Summe = 100 %
+ ? [6, 9, 9, 11, 28, 21, 16] // Summe = 100 % (Pos., Start, Ende, Dauer, Tätigkeit, Material, Sonstiges)
  : isDurationOnly
- ? [7, 12, 10, 31, 22, 18] // Summe = 100 %
+ ? [7, 12, 36, 25, 20] // Summe = 100 % (Pos., Dauer, Tätigkeit, Material, Sonstiges)
  : [8, 42, 28, 22]; // Summe = 100 % (Pos., Tätigkeit, Material, Sonstiges)
 
  const posHeaderLabels = isFullMode
- ? ['Pos.', 'Start', 'Ende', 'Dauer', 'Std.', 'Tätigkeit', 'Material', 'Sonstiges']
+ ? ['Pos.', 'Start', 'Ende', 'Dauer', 'Tätigkeit', 'Material', 'Sonstiges']
  : isDurationOnly
- ? ['Pos.', 'Dauer', 'Std.', 'Tätigkeit', 'Material', 'Sonstiges']
+ ? ['Pos.', 'Dauer', 'Tätigkeit', 'Material', 'Sonstiges']
  : ['Pos.', 'Tätigkeit', 'Material', 'Sonstiges'];
 
  const posColIdx = 0;
  const durColIdx = isFullMode ? 3 : isDurationOnly ? 1 : -1;
- const decColIdx = isFullMode ? 4 : isDurationOnly ? 2 : -1;
 
  const posRows = [
  new TableRow({
@@ -3962,7 +4030,7 @@
  margins: { top: 80, bottom: 80, left: 70, right: 70 },
  children: [
  new Paragraph({
- alignment: cIdx === posColIdx || cIdx === decColIdx ? AlignmentType.CENTER : AlignmentType.LEFT,
+ alignment: cIdx === posColIdx || cIdx === durColIdx ? AlignmentType.CENTER : AlignmentType.LEFT,
  children: [new TextRun({ text: label, bold: true, size: 17, color: 'FFFFFF', font: 'Calibri' })]
  })
  ]
@@ -3978,7 +4046,6 @@
  const hhmm = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
  : '-';
- const decStr = net !== null ? (net / 60).toFixed(2).replace('.', ',') : '-';
  const rowFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
 
  const rowValues = isFullMode
@@ -3987,7 +4054,6 @@
  pos.startzeit || '-',
  pos.endezeit || '-',
  hhmm,
- decStr,
  (pos.taetigkeit || '').trim() || '-',
  (pos.material || '').trim() || '-',
  (pos.sonstiges || '').trim() || '-'
@@ -3996,7 +4062,6 @@
  ? [
  String(idx + 1),
  hhmm,
- decStr,
  (pos.taetigkeit || '').trim() || '-',
  (pos.material || '').trim() || '-',
  (pos.sonstiges || '').trim() || '-'
@@ -4017,14 +4082,13 @@
  children: makeTextLines(val, {
  size: 18,
  bold: cIdx === posColIdx || cIdx === durColIdx,
- alignment: cIdx === posColIdx || cIdx === decColIdx ? AlignmentType.CENTER : AlignmentType.LEFT
+ alignment: cIdx === posColIdx || cIdx === durColIdx ? AlignmentType.CENTER : AlignmentType.LEFT
  })
  }))
  }));
  });
 
  const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')} Std.`;
- const totalDecStr = (totalNetMinutes / 60).toFixed(2).replace('.', ',');
 
  if (!isNoTimeMode) {
  posRows.push(new TableRow({
@@ -4042,12 +4106,7 @@
  new TableCell({
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
  margins: { top: 80, bottom: 80, left: 70, right: 70 },
- children: makeTextLines(totalHHMM, { bold: true, size: 18, color: '0F172A' })
- }),
- new TableCell({
- shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
- children: makeTextLines(totalDecStr, { bold: true, size: 18, color: '1D4ED8', alignment: AlignmentType.CENTER })
+ children: makeTextLines(totalHHMM, { bold: true, size: 18, color: '0F172A', alignment: AlignmentType.CENTER })
  }),
  new TableCell({
  columnSpan: 3,
@@ -4446,11 +4505,10 @@
  { width: 10 },
  { width: 12 },
  { width: 12 },
- { width: 18 },
- { width: 22 },
- { width: 38 },
- { width: 30 },
- { width: 26 }
+ { width: 20 },
+ { width: 42 },
+ { width: 32 },
+ { width: 28 }
  ];
 
  const comp = masterData.company || DEFAULT_COMPANY_DATA;
@@ -4466,17 +4524,17 @@
  const compRow1 = wsDetail.addRow([compLine1]);
  compRow1.height = 22;
  compRow1.font = { size: 12, bold: true, color: { argb: 'FF1D4ED8' } };
- wsDetail.mergeCells('A1:H1');
+ wsDetail.mergeCells('A1:G1');
 
  const compRow2 = wsDetail.addRow([compLine2]);
  compRow2.height = 18;
  compRow2.font = { size: 9, color: { argb: 'FF475569' } };
- wsDetail.mergeCells('A2:H2');
+ wsDetail.mergeCells('A2:G2');
 
- const titleRow = wsDetail.addRow(['LEISTUNGSNACHWEIS / STUNDENZETTEL']);
+ const titleRow = wsDetail.addRow(['LEISTUNGSNACHWEIS ']);
  titleRow.height = 24;
  titleRow.font = { size: 14, bold: true, color: { argb: 'FF0F172A' } };
- wsDetail.mergeCells('A3:H3');
+ wsDetail.mergeCells('A3:G3');
 
  wsDetail.addRow([]);
 
@@ -4512,7 +4570,6 @@
  'Startzeit',
  'Endezeit',
  'Arbeitszeit (HH:MM)',
- 'Arbeitszeit (Std. dezimal)',
  'Tätigkeit',
  'Material',
  'Sonstiges'
@@ -4538,7 +4595,6 @@
  const hhmm = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
  : '';
- const decHours = net !== null ? Number((net / 60).toFixed(2)) : 0;
 
  const tStr = pos.taetigkeit || '';
  const mStr = pos.material || '';
@@ -4549,19 +4605,17 @@
  pos.startzeit || '',
  pos.endezeit || '',
  hhmm,
- decHours,
  tStr,
  mStr,
  sStr
  ]);
  const maxLines = Math.max(
- estimateLines(tStr, 38),
- estimateLines(mStr, 30),
- estimateLines(sStr, 26),
+ estimateLines(tStr, 42),
+ estimateLines(mStr, 32),
+ estimateLines(sStr, 28),
  1
  );
  r.height = Math.max(22, maxLines * 15 + 6);
- r.getCell(5).numFmt = '0.00';
  r.eachCell((cell, colNum) => {
  cell.border = thinBorder;
  cell.alignment = { vertical: 'top', wrapText: true, horizontal: colNum === 1 ? 'center' : 'left' };
@@ -4569,20 +4623,17 @@
  });
 
  const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')}`;
- const totalDecHours = Number((totalNetMinutes / 60).toFixed(2));
 
  const totalRow = wsDetail.addRow([
  'GESAMT',
  '',
  '',
  totalHHMM,
- totalDecHours,
  `${currentReport.positionen.length} Position(en)`,
  '',
  ''
  ]);
  totalRow.height = 22;
- totalRow.getCell(5).numFmt = '0.00';
  totalRow.eachCell((cell) => {
  cell.font = { bold: true, color: { argb: 'FF0F172A' } };
  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
@@ -4708,7 +4759,6 @@
  ['Anzahl Positionen', currentReport.positionen.length, null],
  ['Angehängte Fotos', photos.length, null],
  ['Gesamt-Arbeitszeit (HH:MM)', totalHHMM, null],
- ['Gesamt-Arbeitszeit (Std. dezimal)', totalDecHours, '0.00'],
  ['15-Minuten-Rundung aktiv', uiPrefs.roundTo15 ? 'Ja' : 'Nein', null],
  ['Stundensatz (Netto)', bill.hourlyRate, '#,##0.00 "€"'],
  ['Arbeitslohn (Netto)', bill.laborNet, '#,##0.00 "€"'],
@@ -5026,6 +5076,8 @@
  const prevProjekt = currentReport.projekt || '';
  const prevAdresse = currentReport.adresse || '';
 
+ signatureEditMode.contractor = false;
+ signatureEditMode.customer = false;
  currentReport = createEmptyReport(true);
  currentReport.kunde = prevKunde;
  currentReport.projekt = prevProjekt;
@@ -5149,7 +5201,6 @@
  'Startzeit',
  'Endezeit',
  'Arbeitszeit (HH:MM)',
- 'Arbeitszeit (Dezimal)',
  '15-Min-Rundung',
  'Tätigkeit',
  'Material',
@@ -5219,7 +5270,6 @@
  pos.startzeit,
  pos.endezeit,
  hhmm,
- fmtDec(decHours),
  uiPrefs.roundTo15 ? 'Ja' : 'Nein',
  pos.taetigkeit,
  pos.material,
@@ -5257,7 +5307,6 @@
  '',
  '',
  totalHHMM,
- totalDec,
  uiPrefs.roundTo15 ? 'Ja' : 'Nein',
  `${currentReport.positionen.length} Position(en)`,
  '',
@@ -5604,11 +5653,22 @@
  }
  });
 
- // Touch-Unterschriften: Löschen-Buttons & Resize
+ // Touch-Unterschriften: Bearbeiten-Toggle (Ein/Aus) & Löschen-Buttons
  document.addEventListener('click', (e) => {
+ const toggleBtn = e.target.closest('button[data-toggle-sig-edit]');
+ if (toggleBtn) {
+ const role = toggleBtn.dataset.toggleSigEdit;
+ const nextState = !signatureEditMode[role];
+ setSignatureEditMode(role, nextState);
+ const roleLabel = role === 'contractor' ? 'Auftragnehmer' : 'Auftraggeber';
+ showToast(`Unterschrift ${roleLabel}: Bearbeiten ${nextState ? 'eingeschaltet' : 'ausgeschaltet'}.`, 'info');
+ return;
+ }
+
  const clearBtn = e.target.closest('button[data-clear-sig]');
  if (!clearBtn) return;
  const role = clearBtn.dataset.clearSig;
+ if (!signatureEditMode[role]) return;
  if (signaturePads[role]) {
  signaturePads[role].clear();
  showToast('Unterschrift gelöscht.', 'info');
@@ -5739,6 +5799,8 @@
  if (!found) return;
 
  if (action === 'load') {
+ signatureEditMode.contractor = false;
+ signatureEditMode.customer = false;
  currentReport = JSON.parse(JSON.stringify(found));
  currentReport.fotos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
  currentReport.signatures = { contractor: '', customer: '', ...(currentReport.signatures || {}) };
@@ -5763,6 +5825,8 @@
  contractorPlaceDate: buildDefaultSignaturePlaceDate('contractor', copy),
  customerPlaceDate: buildDefaultSignaturePlaceDate('customer', copy)
  };
+ signatureEditMode.contractor = false;
+ signatureEditMode.customer = false;
  currentReport = copy;
  activePositionIndex = 0;
  saveDraft();

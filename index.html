@@ -664,17 +664,34 @@
  <div id="md-panel-billing" class="hidden space-y-4">
  <form id="form-md-billing" class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
  <div>
- <h3 class="text-sm font-bold text-slate-900">Verrechnungssätze, Anfahrt & Mehrwertsteuer</h3>
+ <h3 class="text-sm font-bold text-slate-900">Verrechnungssätze nach Qualifikation, Anfahrt & MwSt.</h3>
  <p class="text-xs text-slate-500 mt-1">
- Hinterlege deine Standard-Sätze. Im Stundenzettel kannst du den Preis-Modus jederzeit ein- oder ausblenden (z. B. für neutrale Regieberichte beim Kunden).
+ Hinterlege die Stundensätze pro Qualifikationsstufe (Meister, Geselle, Auszubildender). In jeder Leistungsposition wird die passende Qualifikation gewählt.
  </p>
  </div>
 
- <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
- <div>
- <label class="block text-xs font-semibold text-slate-600 mb-1">Standard-Stundensatz (€ netto / Std.)</label>
- <input id="bill-hourly-rate" type="number" step="0.50" min="0" placeholder="68,00" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ <div class="p-3.5 rounded-xl bg-brand-50/50 border border-brand-100 space-y-3">
+ <div class="text-xs font-bold uppercase tracking-wider text-brand-800 flex items-center gap-1.5">
+ <i data-lucide="award" class="w-3.5 h-3.5 text-brand-600"></i>
+ <span>Stundensätze nach Qualifikation (€ netto / Std.)</span>
  </div>
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Meister (€ / Std.)</label>
+ <input id="bill-rate-meister" type="number" step="0.50" min="0" placeholder="78,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Geselle (€ / Std.)</label>
+ <input id="bill-rate-geselle" type="number" step="0.50" min="0" placeholder="68,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Auszubildender (€ / Std.)</label>
+ <input id="bill-rate-azubi" type="number" step="0.50" min="0" placeholder="42,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ </div>
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
  <div>
  <label class="block text-xs font-semibold text-slate-600 mb-1">Umsatzsteuer (MwSt. %)</label>
  <select id="bill-vat-rate" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500">
@@ -693,8 +710,8 @@
  </div>
  </div>
 
- <div class="pt-1 flex items-center justify-between">
- <span class="text-[11px] text-slate-500">Tipp: Im Reiter „Kunden“ lässt sich pro Kunde ein eigener Stundensatz hinterlegen.</span>
+ <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+ <span class="text-[11px] text-slate-500">Die hinterlegten Qualifikations-Sätze werden automatisch je Position berechnet.</span>
  <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-soft">
  <i data-lucide="save" class="w-4 h-4"></i>
  <span>Sätze speichern</span>
@@ -1153,10 +1170,11 @@
  <th class="py-2.5 px-2.5 w-32">Startzeit</th>
  <th class="py-2.5 px-2.5 w-32">Endezeit</th>
  <th class="py-2.5 px-2.5 w-32">Arbeitszeit</th>
- <th class="py-2.5 px-2.5 min-w-[210px]">Tätigkeit</th>
+ <th class="py-2.5 px-2.5 w-36">Qualifikation</th>
+ <th class="py-2.5 px-2.5 min-w-[190px]">Tätigkeit</th>
  <th class="py-2.5 px-2.5 min-w-[170px]">Material</th>
  <th class="py-2.5 px-2.5 min-w-[140px]">Sonstiges</th>
- <th class="py-2.5 px-2.5 w-24 text-center no-print">Aktion</th>
+ <th class="py-2.5 px-2.5 w-32 text-center no-print">Aktion</th>
  </tr>
  </thead>
  <tbody id="positions-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -1196,12 +1214,7 @@
 
  <!-- Optionaler Abrechnungs- & Kalkulationsbereich (sichtbar wenn "Preise anzeigen" aktiv) -->
  <div id="billing-summary-panel" class="hidden pt-3.5 border-t border-slate-200 space-y-3">
- <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
- <div class="bg-white p-3 rounded-xl border border-slate-200">
- <label for="input-bill-rate" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Stundensatz (€ netto)</label>
- <input id="input-bill-rate" type="number" step="0.50" min="0" class="w-full px-2.5 py-1.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
- </div>
-
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print">
  <div class="bg-white p-3 rounded-xl border border-slate-200">
  <div class="flex items-center justify-between mb-1">
  <label for="input-bill-travel" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Anfahrt (€ netto)</label>
@@ -1222,7 +1235,7 @@
 
  <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-between">
  <div class="flex items-center justify-between text-xs text-slate-600">
- <span>Arbeitslohn:</span>
+ <span>Arbeitslohn (nach Qualifikation):</span>
  <strong id="bill-labor-net-display" class="tabular-nums text-slate-900">0,00 €</strong>
  </div>
  <div class="flex items-center justify-between text-xs text-slate-600 mt-1">
@@ -1239,7 +1252,7 @@
  <!-- Druck- & Gesamtbetrag-Leiste -->
  <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
  <div class="text-xs text-emerald-950 space-y-0.5">
- <div class="font-semibold" id="bill-print-breakdown-line">Arbeitszeit: 0,00 h × 68,00 €/Std. = 0,00 €</div>
+ <div class="font-semibold" id="bill-print-breakdown-line">Arbeitszeit: 0,00 h = 0,00 €</div>
  <div class="text-[11px] text-emerald-800" id="bill-print-extras-line">Anfahrt: 0,00 € • Materialkosten: 0,00 €</div>
  </div>
  <div class="flex items-center gap-4 ml-auto">
@@ -1490,12 +1503,40 @@
  </svg>
  `;
 
+ const QUALIFICATION_LEVELS = [
+ { key: 'meister', label: 'Meister', shortLabel: 'Meister', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+ { key: 'geselle', label: 'Geselle', shortLabel: 'Geselle', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
+ { key: 'azubi', label: 'Auszubildender', shortLabel: 'Azubi', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' }
+ ];
+
  const DEFAULT_BILLING_DATA = {
  hourlyRate: 68.00,
+ rates: {
+ meister: 78.00,
+ geselle: 68.00,
+ azubi: 42.00
+ },
  vatRate: 19,
  travelFlat: 25.00,
  kmRate: 0.50
  };
+
+ function getQualificationMeta(qualKey) {
+ return QUALIFICATION_LEVELS.find((q) => q.key === qualKey) || QUALIFICATION_LEVELS[1];
+ }
+
+ function getQualificationRate(qualKey, report = currentReport) {
+ const defBill = masterData.billing || DEFAULT_BILLING_DATA;
+ const rates = defBill.rates || DEFAULT_BILLING_DATA.rates;
+ const key = (qualKey === 'meister' || qualKey === 'geselle' || qualKey === 'azubi') ? qualKey : 'geselle';
+ if (rates[key] !== undefined && rates[key] !== '' && !isNaN(Number(rates[key]))) {
+ return Number(rates[key]);
+ }
+ if (report?.billing?.hourlyRate !== undefined && !isNaN(Number(report.billing.hourlyRate))) {
+ return Number(report.billing.hourlyRate);
+ }
+ return Number(defBill.hourlyRate ?? 68);
+ }
 
  let masterData = {
  company: { ...DEFAULT_COMPANY_DATA },
@@ -1647,10 +1688,32 @@
 
  function getReportBillingTotals(report = currentReport) {
  let totalNetMinutes = 0;
+ let rawLaborNet = 0;
+ const byQualification = {
+ meister: { key: 'meister', label: 'Meister', minutes: 0, decHours: 0, rate: getQualificationRate('meister', report), laborNet: 0 },
+ geselle: { key: 'geselle', label: 'Geselle', minutes: 0, decHours: 0, rate: getQualificationRate('geselle', report), laborNet: 0 },
+ azubi: { key: 'azubi', label: 'Auszubildender', minutes: 0, decHours: 0, rate: getQualificationRate('azubi', report), laborNet: 0 }
+ };
+
  (report.positionen || []).forEach((pos) => {
  const net = calculateNetMinutes(pos);
- if (net !== null && net > 0) totalNetMinutes += net;
+ const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi')
+ ? pos.qualifikation
+ : 'geselle';
+ const rate = getQualificationRate(qKey, report);
+ if (net !== null && net > 0) {
+ totalNetMinutes += net;
+ byQualification[qKey].minutes += net;
+ const posHours = net / 60;
+ rawLaborNet += posHours * rate;
+ }
  });
+
+ Object.values(byQualification).forEach((entry) => {
+ entry.decHours = Number((entry.minutes / 60).toFixed(2));
+ entry.laborNet = Number(((entry.minutes / 60) * entry.rate).toFixed(2));
+ });
+
  const decHours = Number((totalNetMinutes / 60).toFixed(2));
  const defBill = masterData.billing || DEFAULT_BILLING_DATA;
  const b = report.billing || {};
@@ -1660,7 +1723,7 @@
  const materialCost = Number(b.materialCost || 0);
  const vatRate = b.vatRate !== undefined ? Number(b.vatRate) : Number(defBill.vatRate ?? 19);
 
- const laborNet = Number((decHours * hourlyRate).toFixed(2));
+ const laborNet = Number(rawLaborNet.toFixed(2));
  const extrasNet = Number((travelCost + materialCost).toFixed(2));
  const totalNet = Number((laborNet + extrasNet).toFixed(2));
  const vatAmount = Number((totalNet * (vatRate / 100)).toFixed(2));
@@ -1670,6 +1733,7 @@
  totalNetMinutes,
  decHours,
  hourlyRate,
+ byQualification,
  travelCost,
  materialCost,
  vatRate,
@@ -1691,11 +1755,12 @@
  .replace(/'/g, '&#039;');
  }
 
- function createEmptyPosition(defaultStart = '07:30', defaultEnd = '12:00') {
+ function createEmptyPosition(defaultStart = '07:30', defaultEnd = '12:00', defaultQual = 'geselle') {
  return {
  id: 'pos-' + Math.random().toString(36).substring(2, 9),
  startzeit: defaultStart,
  endezeit: defaultEnd,
+ qualifikation: defaultQual,
  taetigkeit: '',
  material: '',
  sonstiges: ''
@@ -1849,7 +1914,11 @@
  },
  billing: {
  ...DEFAULT_BILLING_DATA,
- ...(parsed.billing || {})
+ ...(parsed.billing || {}),
+ rates: {
+ ...DEFAULT_BILLING_DATA.rates,
+ ...(parsed.billing?.rates || (parsed.billing?.hourlyRate !== undefined ? { geselle: Number(parsed.billing.hourlyRate) } : {}))
+ }
  },
  customers: Array.isArray(parsed.customers) ? parsed.customers : [],
  projects: Array.isArray(parsed.projects) ? parsed.projects : [],
@@ -1925,7 +1994,12 @@
  }
 
  function saveMasterData() {
- try { localStorage.setItem(STORAGE_KEY_MASTERDATA, JSON.stringify(masterData)); } catch (e) {}
+ try {
+ localStorage.setItem(STORAGE_KEY_MASTERDATA, JSON.stringify(masterData));
+ updateStorageQuotaUI();
+ } catch (e) {
+ showToast('Stammdaten konnten nicht gespeichert werden – Browser-Speicher voll!', 'error');
+ }
  renderDatalists();
  }
 
@@ -2290,12 +2364,10 @@
  };
  }
 
- const rateInp = document.getElementById('input-bill-rate');
  const travelInp = document.getElementById('input-bill-travel');
  const kmInp = document.getElementById('input-bill-km');
  const matInp = document.getElementById('input-bill-material-cost');
 
- if (rateInp && document.activeElement !== rateInp) rateInp.value = currentReport.billing.hourlyRate ?? '';
  if (travelInp && document.activeElement !== travelInp) travelInp.value = currentReport.billing.travelCost || '';
  if (kmInp && document.activeElement !== kmInp) kmInp.value = currentReport.billing.travelKm || '';
  if (matInp && document.activeElement !== matInp) matInp.value = currentReport.billing.materialCost || '';
@@ -2337,7 +2409,12 @@
  if (grossEl) grossEl.textContent = formatEuro(bill.totalGross);
 
  if (line1El) {
- line1El.textContent = `Arbeitszeit: ${bill.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(bill.hourlyRate)}/Std. = ${formatEuro(bill.laborNet)}`;
+ const activeQualParts = Object.values(bill.byQualification)
+ .filter((q) => q.minutes > 0)
+ .map((q) => `${q.label}: ${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std. (${formatEuro(q.laborNet)})`);
+ line1El.textContent = activeQualParts.length > 0
+ ? activeQualParts.join(' • ')
+ : `Arbeitszeit gesamt: ${bill.decHours.toFixed(2).replace('.', ',')} h = ${formatEuro(bill.laborNet)}`;
  }
  if (line2El) {
  const parts = [];
@@ -2378,7 +2455,7 @@
  if (currentReport.positionen.length === 0) {
  elTableBody.innerHTML = `
  <tr>
- <td colspan="8" class="py-10 px-4 text-center text-slate-500">
+ <td colspan="9" class="py-10 px-4 text-center text-slate-500">
  <p class="text-sm font-medium">Noch keine Leistungspositionen vorhanden.</p>
  <p class="text-xs text-slate-400 mt-1">Klicken Sie auf „+ Position“, um einen Zeiteintrag hinzuzufügen.</p>
  </td>
@@ -2401,6 +2478,14 @@
  const overnight = isOvernightShift(pos.startzeit, pos.endezeit);
  const isFirst = index === 0;
  const isLast = index === currentReport.positionen.length - 1;
+ const qualKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi') ? pos.qualifikation : 'geselle';
+ const qualMeta = getQualificationMeta(qualKey);
+ const qualRate = getQualificationRate(qualKey, currentReport);
+ const qualOptionsHtml = QUALIFICATION_LEVELS.map((q) => {
+ const r = getQualificationRate(q.key, currentReport);
+ const rateSuffix = uiPrefs.showPrices ? ` (${formatEuro(r)})` : '';
+ return `<option value="${q.key}" ${qualKey === q.key ? 'selected' : ''}>${escapeHtml(q.label)}${escapeHtml(rateSuffix)}</option>`;
+ }).join('');
 
  const tr = document.createElement('tr');
  tr.className = 'hover:bg-slate-50/90 transition-soft align-top';
@@ -2454,6 +2539,17 @@
  <div class="font-bold text-slate-900 tabular-nums">${durObj.hhmm}</div>
  <div class="text-[11px] font-medium text-brand-700 tabular-nums">${durObj.decimal}${overnight ? ' <span class="text-amber-600 font-semibold">(+1T)</span>' : ''}</div>
  </div>
+ </td>
+ <td class="py-2 px-2">
+ <div class="no-print space-y-1">
+ <select
+ data-index="${index}"
+ data-field="qualifikation"
+ class="pos-input w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
+ >${qualOptionsHtml}</select>
+ ${uiPrefs.showPrices ? `<div class="text-[11px] font-semibold text-emerald-700 px-1 tabular-nums">${formatEuro(qualRate)}/Std.</div>` : ''}
+ </div>
+ <div data-print-mirror="${index}-qualifikation" class="hidden print-only font-medium">${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` (${formatEuro(qualRate)}/Std.)` : ''}</div>
  </td>
  <td class="py-2 px-2">
  <div class="relative flex items-start no-print">
@@ -2515,6 +2611,9 @@
  <button type="button" data-action="move-down" data-index="${index}" ${isLast ? 'disabled' : ''} title="Nach unten" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 disabled:opacity-30 disabled:pointer-events-none">
  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
  </button>
+ <button type="button" data-action="duplicate" data-index="${index}" title="Position duplizieren" class="p-1.5 rounded-lg text-brand-600 hover:text-brand-800 hover:bg-brand-50">
+ <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+ </button>
  <button type="button" data-action="delete" data-index="${index}" title="Position löschen" class="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50">
  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
  </button>
@@ -2527,7 +2626,7 @@
  card.className = 'bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3.5';
  card.innerHTML = `
  <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
- <div class="flex items-center gap-2">
+ <div class="flex flex-wrap items-center gap-2">
  <span class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-xs">
  Pos. ${posNumber}
  </span>
@@ -2535,6 +2634,9 @@
  ${durObj.hhmm} <span class="text-brand-700">(${durObj.decimal})</span>
  ${overnight ? '<span class="text-amber-600 ml-1">(+1 Tag)</span>' : ''}
  </div>
+ <span class="px-2 py-0.5 rounded-md text-xs font-semibold border ${qualMeta.badgeClass}">
+ ${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` • ${formatEuro(qualRate)}/Std.` : ''}
+ </span>
  </div>
 
  <div class="flex items-center gap-1">
@@ -2543,6 +2645,9 @@
  </button>
  <button type="button" data-action="move-down" data-index="${index}" ${isLast ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none" title="Nach unten">
  <i data-lucide="arrow-down" class="w-4 h-4"></i>
+ </button>
+ <button type="button" data-action="duplicate" data-index="${index}" class="p-1.5 rounded-lg text-brand-600 hover:bg-brand-50" title="Position duplizieren">
+ <i data-lucide="copy" class="w-4 h-4"></i>
  </button>
  <button type="button" data-action="delete" data-index="${index}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Löschen">
  <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2578,6 +2683,15 @@
  class="pos-input w-full min-h-[46px] px-3 py-2.5 text-base font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums"
  />
  </div>
+ </div>
+
+ <div>
+ <label class="block text-xs font-semibold text-slate-600 mb-1.5">Qualifikation / Stundensatz</label>
+ <select
+ data-index="${index}"
+ data-field="qualifikation"
+ class="pos-input w-full min-h-[44px] px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
+ >${qualOptionsHtml}</select>
  </div>
 
  <div>
@@ -2915,10 +3029,21 @@
 
  const mirrorEl = document.querySelector(`[data-print-mirror="${index}-${field}"]`);
  if (mirrorEl) {
+ if (field === 'qualifikation') {
+ const qMeta = getQualificationMeta(target.value);
+ const qRate = getQualificationRate(target.value, currentReport);
+ mirrorEl.textContent = `${qMeta.label}${uiPrefs.showPrices ? ` (${formatEuro(qRate)}/Std.)` : ''}`;
+ } else {
  mirrorEl.textContent = (target.value || '').trim() || '-';
+ }
  }
 
  saveDraft();
+
+ if (field === 'qualifikation') {
+ renderPositions();
+ return;
+ }
 
  document.querySelectorAll(`.pos-input[data-index="${index}"][data-field="${field}"]`).forEach((inp) => {
  if (inp !== target) {
@@ -2964,6 +3089,17 @@
  [currentReport.positionen[index + 1], currentReport.positionen[index]] = [currentReport.positionen[index], currentReport.positionen[index + 1]];
  saveDraft();
  renderPositions();
+ } else if (action === 'duplicate') {
+ const original = currentReport.positionen[index];
+ const duplicated = {
+ ...original,
+ id: 'pos-' + Math.random().toString(36).substring(2, 9)
+ };
+ currentReport.positionen.splice(index + 1, 0, duplicated);
+ activePositionIndex = index + 1;
+ saveDraft();
+ renderPositions();
+ showToast(`Position ${index + 1} dupliziert.`, 'success');
  } else if (action === 'delete') {
  const pos = currentReport.positionen[index];
  const hasData = (pos.taetigkeit || '').trim() || (pos.material || '').trim() || (pos.sonstiges || '').trim();
@@ -2989,8 +3125,10 @@
  } else {
  let nextStart = '07:30';
  let nextEnd = '12:00';
+ let nextQual = 'geselle';
  if (currentReport.positionen.length > 0) {
  const last = currentReport.positionen[currentReport.positionen.length - 1];
+ if (last.qualifikation) nextQual = last.qualifikation;
  if (last.endezeit) {
  nextStart = last.endezeit;
  const [h, m] = last.endezeit.split(':').map(Number);
@@ -2999,7 +3137,7 @@
  }
  }
  }
- currentReport.positionen.push(createEmptyPosition(nextStart, nextEnd));
+ currentReport.positionen.push(createEmptyPosition(nextStart, nextEnd, nextQual));
  }
  activePositionIndex = currentReport.positionen.length - 1;
  saveDraft();
@@ -3008,7 +3146,10 @@
 
  function renderBillingSettingsForm() {
  const b = masterData.billing || DEFAULT_BILLING_DATA;
- document.getElementById('bill-hourly-rate').value = b.hourlyRate ?? 68;
+ const rates = b.rates || DEFAULT_BILLING_DATA.rates;
+ document.getElementById('bill-rate-meister').value = rates.meister ?? 78;
+ document.getElementById('bill-rate-geselle').value = rates.geselle ?? b.hourlyRate ?? 68;
+ document.getElementById('bill-rate-azubi').value = rates.azubi ?? 42;
  document.getElementById('bill-vat-rate').value = String(b.vatRate ?? 19);
  document.getElementById('bill-travel-flat').value = b.travelFlat ?? 25;
  document.getElementById('bill-km-rate').value = b.kmRate ?? 0.50;
@@ -3154,7 +3295,11 @@
  },
  billing: {
  ...DEFAULT_BILLING_DATA,
- ...(data.masterData.billing || {})
+ ...(data.masterData.billing || {}),
+ rates: {
+ ...DEFAULT_BILLING_DATA.rates,
+ ...(data.masterData.billing?.rates || (data.masterData.billing?.hourlyRate !== undefined ? { geselle: Number(data.masterData.billing.hourlyRate) } : {}))
+ }
  },
  customers: Array.isArray(data.masterData.customers) ? data.masterData.customers : [],
  projects: Array.isArray(data.masterData.projects) ? data.masterData.projects : [],
@@ -3178,7 +3323,11 @@
  ...r,
  fotos: Array.isArray(r.fotos) ? r.fotos : []
  }));
+ try {
  localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports));
+ } catch (storageErr) {
+ showToast('Speicherlimit erreicht: Nicht alle Nachweise aus der Sicherung konnten gespeichert werden.', 'error');
+ }
  }
  } else {
  if (data.masterData) {
@@ -3249,12 +3398,17 @@
  });
  }
  });
+ try {
  localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports));
+ } catch (storageErr) {
+ showToast('Speicherlimit erreicht: Importierte Nachweise überschreiten den Browser-Speicher.', 'error');
+ }
  }
  }
 
  saveMasterData();
  try { localStorage.setItem(STORAGE_KEY_HISTORY_TERMS, JSON.stringify(savedTerms)); } catch (e) {}
+ updateStorageQuotaUI();
  renderDatalists();
  renderCompanyBranding();
  renderMasterDataUI();
@@ -3395,6 +3549,18 @@
  }
 
  async function saveCurrentReport() {
+ const hasAnyContent =
+ (currentReport.kunde || '').trim() ||
+ (currentReport.projekt || '').trim() ||
+ (currentReport.adresse || '').trim() ||
+ (Array.isArray(currentReport.fotos) && currentReport.fotos.length > 0) ||
+ (currentReport.positionen || []).some((p) => (p.taetigkeit || '').trim() || (p.material || '').trim() || (p.sonstiges || '').trim());
+
+ if (!hasAnyContent) {
+ showToast('Bitte zuerst mindestens einen Kunden oder eine Tätigkeit eintragen.', 'warning');
+ return;
+ }
+
  learnAutocompleteTerms();
  const clone = JSON.parse(JSON.stringify(currentReport));
  clone.updatedAt = new Date().toISOString();
@@ -4006,16 +4172,16 @@
  const isNoTimeMode = timeMode === 'none';
 
  const colWidths = isFullMode
- ? [6, 9, 9, 11, 28, 21, 16] // Summe = 100 % (Pos., Start, Ende, Dauer, Tätigkeit, Material, Sonstiges)
+ ? [5, 8, 8, 9, 13, 25, 18, 14] // Summe = 100 % (Pos., Start, Ende, Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
  : isDurationOnly
- ? [7, 12, 36, 25, 20] // Summe = 100 % (Pos., Dauer, Tätigkeit, Material, Sonstiges)
- : [8, 42, 28, 22]; // Summe = 100 % (Pos., Tätigkeit, Material, Sonstiges)
+ ? [6, 10, 14, 31, 22, 17] // Summe = 100 % (Pos., Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
+ : [7, 15, 36, 24, 18]; // Summe = 100 % (Pos., Qualifikation, Tätigkeit, Material, Sonstiges)
 
  const posHeaderLabels = isFullMode
- ? ['Pos.', 'Start', 'Ende', 'Dauer', 'Tätigkeit', 'Material', 'Sonstiges']
+ ? ['Pos.', 'Start', 'Ende', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
  : isDurationOnly
- ? ['Pos.', 'Dauer', 'Tätigkeit', 'Material', 'Sonstiges']
- : ['Pos.', 'Tätigkeit', 'Material', 'Sonstiges'];
+ ? ['Pos.', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
+ : ['Pos.', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
 
  const posColIdx = 0;
  const durColIdx = isFullMode ? 3 : isDurationOnly ? 1 : -1;
@@ -4027,7 +4193,7 @@
  width: { size: colWidths[cIdx], type: WidthType.PERCENTAGE },
  shading: { type: ShadingType.CLEAR, fill: '1D4ED8' },
  verticalAlign: VerticalAlign.CENTER,
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
+ margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: [
  new Paragraph({
  alignment: cIdx === posColIdx || cIdx === durColIdx ? AlignmentType.CENTER : AlignmentType.LEFT,
@@ -4046,6 +4212,10 @@
  const hhmm = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
  : '-';
+ const qualMeta = getQualificationMeta(pos.qualifikation);
+ const qualText = uiPrefs.showPrices
+ ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}/Std.)`
+ : qualMeta.label;
  const rowFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
 
  const rowValues = isFullMode
@@ -4054,6 +4224,7 @@
  pos.startzeit || '-',
  pos.endezeit || '-',
  hhmm,
+ qualText,
  (pos.taetigkeit || '').trim() || '-',
  (pos.material || '').trim() || '-',
  (pos.sonstiges || '').trim() || '-'
@@ -4062,12 +4233,14 @@
  ? [
  String(idx + 1),
  hhmm,
+ qualText,
  (pos.taetigkeit || '').trim() || '-',
  (pos.material || '').trim() || '-',
  (pos.sonstiges || '').trim() || '-'
  ]
  : [
  String(idx + 1),
+ qualText,
  (pos.taetigkeit || '').trim() || '-',
  (pos.material || '').trim() || '-',
  (pos.sonstiges || '').trim() || '-'
@@ -4078,7 +4251,7 @@
  children: rowValues.map((val, cIdx) => new TableCell({
  width: { size: colWidths[cIdx], type: WidthType.PERCENTAGE },
  shading: { type: ShadingType.CLEAR, fill: rowFill },
- margins: { top: 70, bottom: 70, left: 70, right: 70 },
+ margins: { top: 70, bottom: 70, left: 60, right: 60 },
  children: makeTextLines(val, {
  size: 18,
  bold: cIdx === posColIdx || cIdx === durColIdx,
@@ -4097,7 +4270,7 @@
  new TableCell({
  columnSpan: isFullMode ? 3 : 1,
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
+ margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(
  isFullMode ? `GESAMT (${currentReport.positionen.length} Positionen)` : `GESAMT (${currentReport.positionen.length})`,
  { bold: true, size: 18, color: '1E40AF' }
@@ -4105,13 +4278,13 @@
  }),
  new TableCell({
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
+ margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(totalHHMM, { bold: true, size: 18, color: '0F172A', alignment: AlignmentType.CENTER })
  }),
  new TableCell({
- columnSpan: 3,
+ columnSpan: 4,
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
+ margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Abrechnung', { italics: true, size: 16, color: '475569' })
  })
  ]
@@ -4121,9 +4294,9 @@
  cantSplit: true,
  children: [
  new TableCell({
- columnSpan: 4,
+ columnSpan: 5,
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
+ margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(
  `Leistungsnachweis über ${currentReport.positionen.length} ${currentReport.positionen.length === 1 ? 'Position' : 'Positionen'}`,
  { bold: true, size: 18, color: '1E40AF' }
@@ -4150,8 +4323,14 @@
  // 5. Optional: Abrechnung / Kalkulation (wenn "Preise anzeigen" aktiv)
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
+ const qualLaborLines = Object.values(bill.byQualification)
+ .filter((q) => q.minutes > 0)
+ .map((q) => [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]);
+ if (qualLaborLines.length === 0) {
+ qualLaborLines.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), false]);
+ }
  const billRowsData = [
- [`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(bill.hourlyRate)}/Std.)`, formatEuro(bill.laborNet), false],
+ ...qualLaborLines,
  ['Anfahrtspauschale / Fahrtkosten', formatEuro(bill.travelCost), false],
  ['Materialpauschale / -kosten', formatEuro(bill.materialCost), false],
  ['Zwischensumme Netto', formatEuro(bill.totalNet), true],
@@ -4502,13 +4681,15 @@
  // ---------------------------------------------------------------------
  const wsDetail = wb.addWorksheet('Stundenzettel');
  wsDetail.columns = [
- { width: 10 },
- { width: 12 },
- { width: 12 },
- { width: 20 },
- { width: 42 },
- { width: 32 },
- { width: 28 }
+ { width: 8 },
+ { width: 11 },
+ { width: 11 },
+ { width: 17 },
+ { width: 18 },
+ { width: 15 },
+ { width: 38 },
+ { width: 28 },
+ { width: 24 }
  ];
 
  const comp = masterData.company || DEFAULT_COMPANY_DATA;
@@ -4524,20 +4705,21 @@
  const compRow1 = wsDetail.addRow([compLine1]);
  compRow1.height = 22;
  compRow1.font = { size: 12, bold: true, color: { argb: 'FF1D4ED8' } };
- wsDetail.mergeCells('A1:G1');
+ wsDetail.mergeCells('A1:I1');
 
  const compRow2 = wsDetail.addRow([compLine2]);
  compRow2.height = 18;
  compRow2.font = { size: 9, color: { argb: 'FF475569' } };
- wsDetail.mergeCells('A2:G2');
+ wsDetail.mergeCells('A2:I2');
 
  const titleRow = wsDetail.addRow(['LEISTUNGSNACHWEIS ']);
  titleRow.height = 24;
  titleRow.font = { size: 14, bold: true, color: { argb: 'FF0F172A' } };
- wsDetail.mergeCells('A3:G3');
+ wsDetail.mergeCells('A3:I3');
 
  wsDetail.addRow([]);
 
+ const ratesSummaryStr = `Meister ${formatEuro(getQualificationRate('meister'))} | Geselle ${formatEuro(getQualificationRate('geselle'))} | Azubi ${formatEuro(getQualificationRate('azubi'))} (${bill.vatRate} % MwSt.)`;
  const meta1 = wsDetail.addRow(['Beleg-Nr.:', currentReport.id || '-', '', 'Datum:', germanDate]);
  const meta2 = wsDetail.addRow(['Kunde / Auftraggeber:', currentReport.kunde || '-', '', 'Projekt / Bauvorhaben:', currentReport.projekt || '-']);
  const meta3 = wsDetail.addRow([
@@ -4551,8 +4733,8 @@
  'Zeitberechnung:',
  uiPrefs.roundTo15 ? '15-Minuten-Rundung aktiv' : 'Minutengenaue Abrechnung',
  '',
- 'Stundensatz / MwSt.:',
- `${formatEuro(bill.hourlyRate)}/Std. | ${bill.vatRate} % MwSt.`
+ 'Stundensätze / MwSt.:',
+ ratesSummaryStr
  ]);
 
  [meta1, meta2, meta3, meta4].forEach((r) => {
@@ -4570,6 +4752,8 @@
  'Startzeit',
  'Endezeit',
  'Arbeitszeit (HH:MM)',
+ 'Qualifikation',
+ 'Stundensatz (€)',
  'Tätigkeit',
  'Material',
  'Sonstiges'
@@ -4582,6 +4766,7 @@
  cell.border = thinBorder;
  });
  headerRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+ headerRow.getCell(6).alignment = { vertical: 'middle', horizontal: 'right' };
 
  const estimateLines = (txt, colWidth) => {
  if (!txt) return 1;
@@ -4595,6 +4780,8 @@
  const hhmm = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
  : '';
+ const qMeta = getQualificationMeta(pos.qualifikation);
+ const qRate = getQualificationRate(pos.qualifikation, currentReport);
 
  const tStr = pos.taetigkeit || '';
  const mStr = pos.material || '';
@@ -4605,20 +4792,27 @@
  pos.startzeit || '',
  pos.endezeit || '',
  hhmm,
+ qMeta.label,
+ qRate,
  tStr,
  mStr,
  sStr
  ]);
  const maxLines = Math.max(
- estimateLines(tStr, 42),
- estimateLines(mStr, 32),
- estimateLines(sStr, 28),
+ estimateLines(tStr, 38),
+ estimateLines(mStr, 28),
+ estimateLines(sStr, 24),
  1
  );
  r.height = Math.max(22, maxLines * 15 + 6);
+ r.getCell(6).numFmt = '#,##0.00 "€"';
  r.eachCell((cell, colNum) => {
  cell.border = thinBorder;
- cell.alignment = { vertical: 'top', wrapText: true, horizontal: colNum === 1 ? 'center' : 'left' };
+ cell.alignment = {
+ vertical: 'top',
+ wrapText: true,
+ horizontal: colNum === 1 ? 'center' : colNum === 6 ? 'right' : 'left'
+ };
  });
  });
 
@@ -4629,6 +4823,8 @@
  '',
  '',
  totalHHMM,
+ '',
+ '',
  `${currentReport.positionen.length} Position(en)`,
  '',
  ''
@@ -4656,8 +4852,15 @@
  ? ` (${String(currentReport.billing.travelKm).replace('.', ',')} km)`
  : '';
 
+ const excelQualLines = Object.values(bill.byQualification)
+ .filter((q) => q.minutes > 0)
+ .map((q) => [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, q.laborNet]);
+ if (excelQualLines.length === 0) {
+ excelQualLines.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, bill.laborNet]);
+ }
+
  const bRows = [
- [`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(bill.hourlyRate)}/Std.)`, bill.laborNet],
+ ...excelQualLines,
  [`Anfahrtspauschale / Fahrtkosten${kmHint}`, bill.travelCost],
  ['Materialpauschale / -kosten', bill.materialCost],
  ['Zwischensumme Netto', bill.totalNet],
@@ -4760,8 +4963,10 @@
  ['Angehängte Fotos', photos.length, null],
  ['Gesamt-Arbeitszeit (HH:MM)', totalHHMM, null],
  ['15-Minuten-Rundung aktiv', uiPrefs.roundTo15 ? 'Ja' : 'Nein', null],
- ['Stundensatz (Netto)', bill.hourlyRate, '#,##0.00 "€"'],
- ['Arbeitslohn (Netto)', bill.laborNet, '#,##0.00 "€"'],
+ ['Stundensatz Meister (Netto)', getQualificationRate('meister'), '#,##0.00 "€"'],
+ ['Stundensatz Geselle (Netto)', getQualificationRate('geselle'), '#,##0.00 "€"'],
+ ['Stundensatz Auszubildender (Netto)', getQualificationRate('azubi'), '#,##0.00 "€"'],
+ ['Arbeitslohn gesamt (Netto)', bill.laborNet, '#,##0.00 "€"'],
  ['Anfahrt / Fahrtkosten (Netto)', bill.travelCost, '#,##0.00 "€"'],
  ['Entfernung (km)', currentReport.billing && Number(currentReport.billing.travelKm) > 0 ? Number(currentReport.billing.travelKm) : 0, '0.0'],
  ['Materialkosten (Netto)', bill.materialCost, '#,##0.00 "€"'],
@@ -4907,8 +5112,9 @@
  const net = calculateNetMinutes(pos);
  if (net !== null && net > 0) totalNetMinutes += net;
  const dur = formatDuration(net);
+ const qMeta = getQualificationMeta(pos.qualifikation);
 
- let line = `${idx + 1}. ${pos.startzeit || '--:--'} - ${pos.endezeit || '--:--'} (${dur.hhmm} / ${dur.decimal})`;
+ let line = `${idx + 1}. [${qMeta.label}] ${pos.startzeit || '--:--'} - ${pos.endezeit || '--:--'} (${dur.hhmm} / ${dur.decimal})`;
  if (pos.taetigkeit) line += `: ${pos.taetigkeit}`;
  if (pos.material) line += ` [Material: ${pos.material}]`;
  lines.push(line);
@@ -4921,8 +5127,11 @@
  );
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
+ Object.values(bill.byQualification).filter((q) => q.minutes > 0).forEach((q) => {
+ lines.push(`Arbeitslohn ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std.): ${formatEuro(q.laborNet)}`);
+ });
  lines.push(
- `Arbeitslohn (${formatEuro(bill.hourlyRate)}/Std.): ${formatEuro(bill.laborNet)}`
+ `Arbeitslohn gesamt: ${formatEuro(bill.laborNet)}`
  );
  if (bill.travelCost > 0) lines.push(`Anfahrt: ${formatEuro(bill.travelCost)}`);
  if (bill.materialCost > 0) lines.push(`Materialkosten: ${formatEuro(bill.materialCost)}`);
@@ -4959,16 +5168,20 @@
  });
 
  const filesWithDocs = [...photoFiles];
+ try {
  const wordData = await createWordBufferAndFilename();
  if (wordData) {
  const wordMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
  filesWithDocs.push(new File([wordData.blob], wordData.filename, { type: wordMime }));
  }
+ } catch (docErr) { console.warn('Word-Anhang beim Teilen übersprungen:', docErr); }
+ try {
  const excelData = await createExcelBufferAndFilename();
  if (excelData) {
  const excelMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
  filesWithDocs.push(new File([excelData.buffer], excelData.filename, { type: excelMime }));
  }
+ } catch (xlsErr) { console.warn('Excel-Anhang beim Teilen übersprungen:', xlsErr); }
 
  if (filesWithDocs.length > 0 && navigator.canShare && navigator.canShare({ files: filesWithDocs })) {
  sharePayload.files = filesWithDocs;
@@ -5067,7 +5280,7 @@
  confirmColor: 'brand'
  });
  if (saveFirst) {
- saveCurrentReport();
+ await saveCurrentReport();
  }
  }
 
@@ -5202,6 +5415,7 @@
  'Endezeit',
  'Arbeitszeit (HH:MM)',
  '15-Min-Rundung',
+ 'Qualifikation',
  'Tätigkeit',
  'Material',
  'Sonstiges',
@@ -5255,8 +5469,10 @@
  if (net !== null && net > 0) totalNet += net;
 
  const hhmm = net !== null ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}` : '';
- const decHours = net !== null ? Number((net / 60).toFixed(2)) : 0;
- const posLaborNet = Number((decHours * bill.hourlyRate).toFixed(2));
+ const decHours = net !== null ? (net / 60) : 0;
+ const qMeta = getQualificationMeta(pos.qualifikation);
+ const qRate = getQualificationRate(pos.qualifikation, currentReport);
+ const posLaborNet = Number((decHours * qRate).toFixed(2));
 
  rows.push([
  'Position',
@@ -5271,10 +5487,11 @@
  pos.endezeit,
  hhmm,
  uiPrefs.roundTo15 ? 'Ja' : 'Nein',
+ qMeta.label,
  pos.taetigkeit,
  pos.material,
  pos.sonstiges,
- fmtDec(bill.hourlyRate),
+ fmtDec(qRate),
  fmtDec(posLaborNet),
  '',
  '',
@@ -5308,10 +5525,11 @@
  '',
  totalHHMM,
  uiPrefs.roundTo15 ? 'Ja' : 'Nein',
+ '',
  `${currentReport.positionen.length} Position(en)`,
  '',
  '',
- fmtDec(bill.hourlyRate),
+ '',
  fmtDec(bill.laborNet),
  fmtDec(bill.travelCost),
  travelKmStr,
@@ -5427,15 +5645,7 @@
  uiPrefs.showPrices = elShowPrices.checked;
  savePrefs();
  renderBillingFields();
- updateTotals();
- });
-
- // Abrechnungsfelder im Stundenzettel
- document.getElementById('input-bill-rate').addEventListener('input', (e) => {
- if (!currentReport.billing) currentReport.billing = {};
- currentReport.billing.hourlyRate = e.target.value === '' ? 0 : Number(e.target.value);
- saveDraft();
- updateTotals();
+ renderPositions();
  });
 
  document.getElementById('input-bill-travel').addEventListener('input', (e) => {
@@ -6160,20 +6370,28 @@
  // Stundensätze & Abrechnungs-Stammdaten
  document.getElementById('form-md-billing').addEventListener('submit', (e) => {
  e.preventDefault();
+ const rateMeister = Number(document.getElementById('bill-rate-meister').value || 0);
+ const rateGeselle = Number(document.getElementById('bill-rate-geselle').value || 0);
+ const rateAzubi = Number(document.getElementById('bill-rate-azubi').value || 0);
  masterData.billing = {
- hourlyRate: Number(document.getElementById('bill-hourly-rate').value || 0),
+ hourlyRate: rateGeselle,
+ rates: {
+ meister: rateMeister,
+ geselle: rateGeselle,
+ azubi: rateAzubi
+ },
  vatRate: Number(document.getElementById('bill-vat-rate').value || 0),
  travelFlat: Number(document.getElementById('bill-travel-flat').value || 0),
  kmRate: Number(document.getElementById('bill-km-rate').value || 0)
  };
  saveMasterData();
  if (!currentReport.billing) currentReport.billing = {};
- currentReport.billing.hourlyRate = masterData.billing.hourlyRate;
+ currentReport.billing.hourlyRate = rateGeselle;
  currentReport.billing.vatRate = masterData.billing.vatRate;
  saveDraft();
  renderBillingFields();
- updateTotals();
- showToast('Verrechnungssätze & MwSt. gespeichert.', 'success');
+ renderPositions();
+ showToast('Stundensätze (Meister, Geselle, Azubi) & MwSt. gespeichert.', 'success');
  });
 
  // Belegnummern Einstellungen

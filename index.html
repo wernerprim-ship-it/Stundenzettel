@@ -107,6 +107,19 @@
  animation: pulse-ring 1.6s infinite;
  }
 
+ 
+ /* Mobile UI Optimierungen */
+ .no-scrollbar::-webkit-scrollbar {
+ display: none;
+ }
+ .no-scrollbar {
+ -ms-overflow-style: none;
+ scrollbar-width: none;
+ }
+ .pb-safe {
+ padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+ }
+
  /* Touch-Signatur Canvas */
  .sig-canvas {
  touch-action: none;
@@ -270,7 +283,7 @@
  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
  <!-- Lightbox-Modal für Foto-Vorschau -->
- <div id="photo-lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 no-print">
+ <div id="photo-lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4 no-print">
  <div class="relative max-w-4xl w-full flex flex-col items-center">
  <button id="close-lightbox-btn" type="button" class="self-end mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 text-white hover:bg-white/25 text-xs font-semibold transition-soft">
  <i data-lucide="x" class="w-4 h-4"></i>
@@ -282,7 +295,7 @@
  </div>
 
  <!-- Word-Export Optionen Modal -->
- <div id="word-export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
+ <div id="word-export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print">
  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
  <div class="flex items-start justify-between gap-3">
  <div class="flex items-center gap-3">
@@ -340,7 +353,7 @@
  </div>
 
  <!-- Teilen-Modal (Fallback & Optionen) -->
- <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
+ <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print">
  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
  <div class="flex items-start justify-between gap-3">
  <div class="flex items-center gap-3">
@@ -394,7 +407,7 @@
  </div>
 
  <!-- Bestätigungs-Dialog -->
- <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 no-print">
+ <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print">
  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
  <div class="flex items-start gap-3.5">
  <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
@@ -418,7 +431,7 @@
 
  <!-- Slide-Over Drawer 1: Gespeicherte Nachweise (Archiv) -->
  <div id="history-drawer" class="fixed inset-0 z-50 hidden no-print">
- <div id="history-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"></div>
+ <div id="history-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
 
  <aside class="fixed inset-y-0 right-0 max-w-xl w-full bg-white shadow-2xl border-l border-slate-200 flex flex-col z-10">
  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -456,7 +469,7 @@
 
  <!-- Slide-Over Drawer 2: Kunden- & Projektverwaltung (Stammdaten & Sicherung) -->
  <div id="masterdata-drawer" class="fixed inset-0 z-50 hidden no-print">
- <div id="masterdata-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"></div>
+ <div id="masterdata-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
 
  <aside class="fixed inset-y-0 right-0 max-w-2xl w-full bg-white shadow-2xl border-l border-slate-200 flex flex-col z-10">
  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -474,7 +487,7 @@
  </button>
  </div>
 
- <div class="px-5 pt-3 bg-white border-b border-slate-200 flex flex-wrap gap-1 sm:gap-2">
+ <div class="px-3 sm:px-5 pt-2.5 bg-white border-b border-slate-200 flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 sm:gap-2">
  <button type="button" data-md-tab="customers" class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition-soft">
  Kunden (<span id="md-count-customers">0</span>)
  </button>
@@ -501,7 +514,7 @@
  <div class="flex-1 overflow-y-auto p-5 bg-slate-50/60 space-y-5">
  <!-- TAB 1: KUNDENSTAMM -->
  <div id="md-panel-customers" class="space-y-4">
- <form id="form-md-customer" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+ <form id="form-md-customer" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
  <div class="flex items-center justify-between">
  <h3 id="md-cust-form-title" class="text-xs font-bold uppercase tracking-wider text-slate-600">Neuen Kunden anlegen</h3>
  <button id="btn-md-cust-cancel-edit" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800">Bearbeitung abbrechen</button>
@@ -547,7 +560,7 @@
 
  <!-- TAB 2: PROJEKTSTAMM -->
  <div id="md-panel-projects" class="hidden space-y-4">
- <form id="form-md-project" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+ <form id="form-md-project" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
  <div class="flex items-center justify-between">
  <h3 id="md-proj-form-title" class="text-xs font-bold uppercase tracking-wider text-slate-600">Neues Projekt anlegen</h3>
  <button id="btn-md-proj-cancel-edit" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800">Bearbeitung abbrechen</button>
@@ -585,7 +598,7 @@
 
  <!-- TAB: FIRMA & LOGO -->
  <div id="md-panel-company" class="hidden space-y-4">
- <form id="form-md-company" class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+ <form id="form-md-company" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
  <div>
  <h3 class="text-sm font-bold text-slate-900">Firmendaten & Briefkopf</h3>
  <p class="text-xs text-slate-500 mt-1">
@@ -643,8 +656,8 @@
  <input id="comp-mobile" type="text" placeholder="+49(0)171-6998550" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
  </div>
  <div class="sm:col-span-2">
- <label class="block text-xs font-semibold text-slate-600 mb-1">Zusatzzeile (optional, z. B. USt-IdNr. / Website / Handwerkskammer)</label>
- <input id="comp-extra" type="text" placeholder="z. B. Meisterbetrieb • Handwerkskammer Trier" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
+ <label class="block text-xs font-semibold text-slate-600 mb-1">Zusatzzeile (optional, z. B. USTD-ID-Nr. DE 309493189 / www.schreinerei-felten.com )</label>
+ <input id="comp-extra" type="text" placeholder="USTD-ID-Nr. DE 309493189 St. Nr. Finanzamt: 4204031668" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
  </div>
  </div>
 
@@ -662,7 +675,7 @@
 
  <!-- TAB: STUNDENSÄTZE & ABRECHNUNG -->
  <div id="md-panel-billing" class="hidden space-y-4">
- <form id="form-md-billing" class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+ <form id="form-md-billing" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
  <div>
  <h3 class="text-sm font-bold text-slate-900">Verrechnungssätze nach Qualifikation, Anfahrt & MwSt.</h3>
  <p class="text-xs text-slate-500 mt-1">
@@ -729,7 +742,7 @@
 
  <!-- TAB 3: BELEGNUMMERN-KREIS -->
  <div id="md-panel-numbering" class="hidden space-y-4">
- <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+ <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
  <div>
  <h3 class="text-sm font-bold text-slate-900">Fortlaufende Belegnummern konfigurieren</h3>
  <p class="text-xs text-slate-500 mt-1">
@@ -777,7 +790,7 @@
 
  <!-- TAB 4: SICHERUNG -->
  <div id="md-panel-backup" class="hidden space-y-4">
- <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+ <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
  <div class="flex flex-wrap items-center justify-between gap-3">
  <div class="flex items-center gap-3">
  <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
@@ -810,7 +823,7 @@
  </div>
  </div>
 
- <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-3.5">
+ <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3.5">
  <div>
  <h3 class="text-sm font-bold text-slate-900">1. Sicherungsdatei herunterladen (Export)</h3>
  <p class="text-xs text-slate-500 mt-1">
@@ -841,7 +854,7 @@
  </div>
  </div>
 
- <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+ <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
  <div>
  <h3 class="text-sm font-bold text-slate-900">2. Sicherung wiederherstellen (Import)</h3>
  <p class="text-xs text-slate-500 mt-1">
@@ -872,7 +885,7 @@
 
  <div class="pt-1">
  <input id="input-backup-file" type="file" accept=".json,application/json" class="hidden" />
- <button id="btn-trigger-import-backup" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 shadow-2xs transition-soft">
+ <button id="btn-trigger-import-backup" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 shadow-sm transition-soft">
  <i data-lucide="upload" class="w-4 h-4"></i>
  <span>JSON-Sicherungsdatei auswählen & einspielen...</span>
  </button>
@@ -890,27 +903,89 @@
  </aside>
  </div>
 
- <!-- Top-Header -->
- <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs no-print">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
- <div class="flex items-center gap-3">
- <button id="btn-header-logo-click" type="button" title="Firmendaten & Logo bearbeiten" class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs overflow-hidden p-1 hover:border-brand-300 transition-soft shrink-0">
+ <!-- Top-Header (kompakt auf Mobilgeräten, voll auf Desktop) -->
+ <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+ <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+ <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+ <button id="btn-header-logo-click" type="button" title="Firmendaten & Logo bearbeiten" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm overflow-hidden p-1 hover:border-brand-300 transition-soft shrink-0">
  <div id="app-header-logo-container" class="w-full h-full flex items-center justify-center"></div>
  </button>
- <div>
- <div class="flex items-center gap-2">
- <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Leistungsnachweis</h1>
- <span id="header-doc-id-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">2026-001</span>
+ <div class="min-w-0">
+ <div class="flex items-center gap-1.5 sm:gap-2">
+ <h1 class="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">Leistungsnachweis</h1>
+ <span id="header-doc-id-badge" class="px-1.5 sm:px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">2026-001</span>
  <span id="save-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
  Entwurf
  </span>
  </div>
- <p id="app-header-company-subtitle" class="text-xs font-medium text-slate-600 hidden sm:block">Schreinerei Edwin Felten • Trier-Kernscheid</p>
+ <p id="app-header-company-subtitle" class="text-xs font-medium text-slate-600 hidden sm:block truncate">Schreinerei Edwin Felten • Trier-Kernscheid</p>
  </div>
  </div>
 
- <div class="flex flex-wrap items-center gap-2">
+ <!-- Kompakte Mobil-Steuerung (< lg) -->
+ <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+ <button id="btn-mobile-top-new" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-slate-700 bg-white border border-slate-200 active:scale-95 transition-soft" title="Neuer Nachweis">
+ <i data-lucide="file-plus-2" class="w-4 h-4 text-slate-600"></i>
+ </button>
+
+ <button id="btn-mobile-top-history" type="button" class="relative inline-flex items-center justify-center gap-1 px-2.5 h-10 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 active:scale-95 transition-soft" title="Archiv öffnen">
+ <i data-lucide="history" class="w-4 h-4 text-slate-600"></i>
+ <span id="mobile-history-badge" class="px-1.5 py-0.5 text-[11px] font-bold rounded-md bg-brand-50 text-brand-700 border border-brand-200">0</span>
+ </button>
+
+ <button id="btn-mobile-top-save" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-white bg-brand-600 active:scale-95 shadow-sm transition-soft" title="Speichern">
+ <i data-lucide="save" class="w-4 h-4"></i>
+ </button>
+
+ <div class="relative">
+ <button id="btn-mobile-more-menu" type="button" aria-expanded="false" class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl text-slate-700 bg-slate-100 border border-slate-200 active:scale-95 transition-soft" title="Weitere Aktionen & Exporte">
+ <i data-lucide="more-vertical" class="w-5 h-5"></i>
+ <span id="mobile-more-warn-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
+ </button>
+
+ <div id="mobile-more-dropdown" class="hidden fixed right-3 top-14 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 divide-y divide-slate-100">
+ <div class="px-2 py-1 space-y-0.5">
+ <button type="button" data-mobile-menu-action="next-day" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-brand-700 hover:bg-brand-50 text-left">
+ <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
+ <span>Folgetag anlegen</span>
+ </button>
+ <button type="button" data-mobile-menu-action="masterdata" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 text-left">
+ <span class="flex items-center gap-3">
+ <i data-lucide="book-user" class="w-4 h-4 text-brand-600"></i>
+ <span>Stammdaten & Backup</span>
+ </span>
+ <span id="mobile-menu-warn-pill" class="hidden px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">80%+</span>
+ </button>
+ </div>
+ <div class="px-2 py-1 space-y-0.5">
+ <button type="button" data-mobile-menu-action="word" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-blue-800 hover:bg-blue-50 text-left">
+ <i data-lucide="file-text" class="w-4 h-4 text-blue-700"></i>
+ <span>Word-Datei (.docx)</span>
+ </button>
+ <button type="button" data-mobile-menu-action="excel" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-800 hover:bg-emerald-50 text-left">
+ <i data-lucide="sheet" class="w-4 h-4 text-emerald-700"></i>
+ <span>Excel-Datei (.xlsx)</span>
+ </button>
+ <button type="button" data-mobile-menu-action="csv" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 text-left">
+ <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-500"></i>
+ <span>CSV-Export</span>
+ </button>
+ <button type="button" data-mobile-menu-action="share" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand-700 hover:bg-brand-50 text-left">
+ <i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i>
+ <span>Teilen (WhatsApp / Mail)</span>
+ </button>
+ <button type="button" data-mobile-menu-action="print" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 text-left">
+ <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
+ <span>DIN-A4 Drucken / PDF</span>
+ </button>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Desktop-Aktionsleiste (>= lg) -->
+ <div class="hidden lg:flex flex-wrap items-center gap-2">
  <button id="btn-new-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Neuen leeren Nachweis starten">
  <i data-lucide="file-plus-2" class="w-4 h-4 text-slate-500"></i>
  <span>Neu</span>
@@ -918,12 +993,12 @@
 
  <button id="btn-next-day-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-brand-700 bg-brand-50/70 border border-brand-200 hover:bg-brand-100 transition-soft" title="Kunde, Projekt & Adresse für den nächsten Arbeitstag übernehmen">
  <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
- <span class="hidden sm:inline">Folgetag</span>
+ <span>Folgetag</span>
  </button>
 
  <button id="btn-open-masterdata" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Kunden, Projekte & Datensicherung verwalten">
  <i data-lucide="book-user" class="w-4 h-4 text-brand-600"></i>
- <span class="hidden sm:inline">Stammdaten</span>
+ <span>Stammdaten</span>
  <span id="storage-header-warn-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white" title="Browser-Speicher zu über 80 % belegt – Sicherung empfohlen"></span>
  </button>
 
@@ -933,12 +1008,12 @@
  <span id="history-badge" class="px-1.5 py-0.5 text-xs font-semibold rounded-md bg-brand-50 text-brand-700 border border-brand-200">0</span>
  </button>
 
- <button id="btn-save-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-soft" title="Speichern (Strg + S)">
+ <button id="btn-save-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow transition-soft" title="Speichern (Strg + S)">
  <i data-lucide="save" class="w-4 h-4"></i>
  <span>Speichern</span>
  </button>
 
- <div class="h-5 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+ <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
 
  <button id="btn-export-word" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-800 bg-blue-100/80 border border-blue-300 hover:bg-blue-200/80 transition-soft" title="Als Word-Dokument (.docx) inkl. Briefkopf, Tabelle, Unterschriften & Fotos herunterladen">
  <i data-lucide="file-text" class="w-4 h-4 text-blue-700"></i>
@@ -952,17 +1027,17 @@
 
  <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 transition-soft" title="Als CSV-Datei herunterladen">
  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-500"></i>
- <span class="hidden md:inline">CSV</span>
+ <span>CSV</span>
  </button>
 
  <button id="btn-share-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft" title="Leistungsnachweis teilen (WhatsApp, E-Mail, Word, Excel & Fotos)">
  <i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i>
- <span class="hidden sm:inline">Teilen</span>
+ <span>Teilen</span>
  </button>
 
  <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft" title="DIN-A4 Drucken / PDF">
  <i data-lucide="printer" class="w-4 h-4"></i>
- <span class="hidden md:inline">Drucken</span>
+ <span>Drucken</span>
  </button>
  </div>
  </div>
@@ -1005,7 +1080,7 @@
  </div>
 
  <!-- Sektion 1: Auftragsinformationen -->
- <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden print-shadow-none">
+ <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
  <div id="header-toggle-bar" class="px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 transition-soft select-none">
  <div class="flex items-center gap-2.5 min-w-0">
  <span class="w-6 h-6 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 no-print">1</span>
@@ -1104,7 +1179,7 @@
  </section>
 
  <!-- Sektion 2: Leistungspositionen -->
- <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden print-shadow-none">
+ <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
  <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3.5 bg-white">
  <div class="flex flex-wrap items-center justify-between gap-3">
  <div class="flex items-center gap-2.5">
@@ -1143,27 +1218,27 @@
  </button>
  </div>
 
- <button id="btn-add-position" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-2xs transition-soft" title="Neue Position (Strg + Enter)">
+ <button id="btn-add-position" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-soft" title="Neue Position (Strg + Enter)">
  <i data-lucide="plus" class="w-4 h-4"></i>
  <span>Position</span>
  </button>
  </div>
  </div>
 
- <div class="space-y-1.5 pt-1 no-print">
- <div class="flex flex-wrap items-center gap-1.5">
- <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
+ <div class="space-y-2 pt-1 no-print">
+ <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
+ <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 flex items-center gap-1">
  <i data-lucide="zap" class="w-3 h-3 text-amber-500"></i>
- Schnell-Tätigkeit:
+ <span class="hidden sm:inline">Schnell-</span>Tätigkeit:
  </span>
- <div id="quick-task-chips" class="flex flex-wrap items-center gap-1.5"></div>
+ <div id="quick-task-chips" class="flex items-center gap-1.5 shrink-0 sm:shrink sm:flex-wrap"></div>
  </div>
- <div class="flex flex-wrap items-center gap-1.5">
- <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
+ <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
+ <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 flex items-center gap-1">
  <i data-lucide="package" class="w-3 h-3 text-emerald-600"></i>
- Schnell-Material:
+ <span class="hidden sm:inline">Schnell-</span>Material:
  </span>
- <div id="quick-material-chips" class="flex flex-wrap items-center gap-1.5"></div>
+ <div id="quick-material-chips" class="flex items-center gap-1.5 shrink-0 sm:shrink sm:flex-wrap"></div>
  </div>
  </div>
  </div>
@@ -1204,7 +1279,7 @@
  </span>
  </div>
 
- <div class="flex flex-wrap items-center justify-between sm:justify-end gap-4 sm:gap-6 bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-2xs ml-auto w-full sm:w-auto">
+ <div class="flex flex-wrap items-center justify-between sm:justify-end gap-4 sm:gap-6 bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm ml-auto w-full sm:w-auto">
  <div class="text-xs text-slate-500">
  <div><strong class="text-slate-800" id="total-positions-count">0</strong> Positionen</div>
  </div>
@@ -1280,7 +1355,7 @@
  </section>
 
  <!-- Sektion 3: Leistungsbestätigung & Digitale Touch-Unterschriften -->
- <section id="section-signatures" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 print-shadow-none">
+ <section id="section-signatures" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-shadow-none">
  <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-100">
  <div class="flex items-center gap-2.5">
  <span class="w-6 h-6 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center text-xs font-bold no-print">3</span>
@@ -1303,18 +1378,18 @@
  <i data-lucide="map-pin" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
  <input id="input-sig-place-contractor" type="text" placeholder="Ort, Datum (Auftragnehmer)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 disabled:opacity-65 disabled:cursor-not-allowed" />
  </div>
- <button type="button" data-toggle-sig-edit="contractor" id="btn-toggle-sig-contractor" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
+ <button type="button" data-toggle-sig-edit="contractor" id="btn-toggle-sig-contractor" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
  <i data-lucide="lock" class="w-3 h-3"></i>
  <span>Bearbeiten: Aus</span>
  </button>
  <div id="print-sig-place-contractor" class="hidden print-only text-xs font-semibold text-slate-800"></div>
  </div>
- <div id="sig-box-contractor" class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
+ <div id="sig-box-contractor" class="sig-pad-box relative h-36 sm:h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
  <canvas id="sig-canvas-contractor" class="sig-canvas sig-locked w-full h-full block"></canvas>
  <span id="sig-placeholder-contractor" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none px-3 text-center">
  Zum Unterschreiben „Bearbeiten“ einschalten
  </span>
- <button type="button" data-clear-sig="contractor" id="btn-clear-sig-contractor" title="Unterschrift löschen" class="hidden no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
+ <button type="button" data-clear-sig="contractor" id="btn-clear-sig-contractor" title="Unterschrift löschen" class="hidden no-print absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-lg text-xs sm:text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-sm transition-soft">
  <i data-lucide="eraser" class="w-3 h-3"></i>
  <span>Löschen</span>
  </button>
@@ -1331,18 +1406,18 @@
  <i data-lucide="map-pin" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
  <input id="input-sig-place-customer" type="text" placeholder="Ort, Datum (Auftraggeber)" class="w-full pl-8 pr-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 disabled:opacity-65 disabled:cursor-not-allowed" />
  </div>
- <button type="button" data-toggle-sig-edit="customer" id="btn-toggle-sig-customer" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
+ <button type="button" data-toggle-sig-edit="customer" id="btn-toggle-sig-customer" title="Bearbeiten ein-/ausschalten" class="no-print inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200">
  <i data-lucide="lock" class="w-3 h-3"></i>
  <span>Bearbeiten: Aus</span>
  </button>
  <div id="print-sig-place-customer" class="hidden print-only text-xs font-semibold text-slate-800"></div>
  </div>
- <div id="sig-box-customer" class="sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
+ <div id="sig-box-customer" class="sig-pad-box relative h-36 sm:h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft">
  <canvas id="sig-canvas-customer" class="sig-canvas sig-locked w-full h-full block"></canvas>
  <span id="sig-placeholder-customer" class="no-print pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 select-none px-3 text-center">
  Zum Unterschreiben „Bearbeiten“ einschalten
  </span>
- <button type="button" data-clear-sig="customer" id="btn-clear-sig-customer" title="Unterschrift löschen" class="hidden no-print absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-2xs transition-soft">
+ <button type="button" data-clear-sig="customer" id="btn-clear-sig-customer" title="Unterschrift löschen" class="hidden no-print absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-lg text-xs sm:text-[11px] font-medium text-slate-600 bg-white/95 border border-slate-200 hover:text-rose-600 hover:border-rose-200 shadow-sm transition-soft">
  <i data-lucide="eraser" class="w-3 h-3"></i>
  <span>Löschen</span>
  </button>
@@ -1355,7 +1430,7 @@
  </section>
 
  <!-- Sektion 4: Optionale Foto-Dokumentation -->
- <section id="section-photos" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 print-shadow-none no-print">
+ <section id="section-photos" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-shadow-none no-print">
  <div class="flex flex-wrap items-center justify-between gap-3 mb-3 pb-2.5 border-b border-slate-100">
  <div class="flex items-center gap-2.5">
  <span class="w-6 h-6 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center text-xs font-bold no-print">
@@ -1381,7 +1456,7 @@
  </label>
  <input id="input-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" />
  <input id="input-photo-upload" type="file" accept="image/*" multiple class="hidden" />
- <button id="btn-take-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-2xs transition-soft">
+ <button id="btn-take-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-soft">
  <i data-lucide="camera" class="w-4 h-4"></i>
  <span>Kamera</span>
  </button>
@@ -1405,33 +1480,30 @@
  </main>
 
  <!-- Fixierte Aktions- und Summenleiste am unteren Bildschirmrand (Mobil & Tablet) -->
- <div class="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-lg no-print">
- <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
- <div>
- <div class="text-[11px] font-medium text-slate-500">
- <span id="mobile-sticky-pos">0 Pos.</span> • Arbeitszeit
+ <div class="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 sm:px-4 pt-2 pb-safe shadow-lg no-print">
+ <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+ <div class="min-w-0">
+ <div class="text-[11px] font-medium text-slate-500 truncate">
+ <span id="mobile-sticky-pos">0 Pos.</span> • Gesamt
  </div>
- <div class="flex items-baseline gap-1.5">
- <span id="mobile-sticky-hhmm" class="text-base font-bold text-slate-900 tabular-nums">00:00 Std.</span>
- <span id="mobile-sticky-dec" class="text-xs font-semibold text-brand-600 tabular-nums">(0,00 h)</span>
+ <div class="flex items-baseline gap-1">
+ <span id="mobile-sticky-hhmm" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">00:00 Std.</span>
+ <span id="mobile-sticky-dec" class="text-[11px] sm:text-xs font-semibold text-brand-600 tabular-nums">(0,00 h)</span>
  </div>
  </div>
 
- <div class="flex items-center gap-2">
- <button id="btn-mobile-add-pos" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-soft">
+ <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+ <button id="btn-mobile-add-pos" type="button" class="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 active:scale-95 shadow transition-soft">
  <i data-lucide="plus" class="w-4 h-4"></i>
  <span>Position</span>
  </button>
- <button id="btn-mobile-share" type="button" class="p-2 rounded-xl text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft" title="Leistungsnachweis teilen">
+ <button id="btn-mobile-share" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-brand-700 bg-brand-50 border border-brand-200 active:scale-95 transition-soft" title="Leistungsnachweis teilen">
  <i data-lucide="share-2" class="w-4 h-4"></i>
  </button>
- <button id="btn-mobile-word" type="button" class="p-2 rounded-xl text-blue-800 bg-blue-100 border border-blue-300 hover:bg-blue-200 transition-soft" title="Als Word (.docx) exportieren">
+ <button id="btn-mobile-word" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-blue-800 bg-blue-100 border border-blue-300 active:scale-95 transition-soft" title="Als Word (.docx) exportieren">
  <i data-lucide="file-text" class="w-4 h-4"></i>
  </button>
- <button id="btn-mobile-excel" type="button" class="p-2 rounded-xl text-emerald-800 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 transition-soft" title="Als Excel (.xlsx) exportieren">
- <i data-lucide="sheet" class="w-4 h-4"></i>
- </button>
- <button id="btn-mobile-save" type="button" class="p-2 rounded-xl text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft" title="Speichern">
+ <button id="btn-mobile-save" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-700 bg-slate-100 border border-slate-200 active:scale-95 transition-soft" title="Speichern">
  <i data-lucide="save" class="w-4 h-4"></i>
  </button>
  </div>
@@ -1451,32 +1523,31 @@
  const STORAGE_KEY_LAST_BACKUP = 'handwerk_letztes_backup_v1';
 
  const DEFAULT_TASKS = [
+ 'Anfahrt / Abfahrt',
+ 'Aufmaß & Beratung',
  'Montage',
  'Demontage',
- 'Aufmaß & Beratung',
  'Reparatur & Instandsetzung',
- 'Wartung & Prüfung',
- 'Inbetriebnahme',
- 'Anfahrt / Abfahrt',
- 'Materialbeschaffung'
+ 'Wartung & Prüfung' 
  ];
 
  const DEFAULT_MATERIALS = [
+ 'Beschläge / Scharniere',
  'Dübel & Schrauben',
  'Silikon / Dichtstoff',
  'Kleinmaterial',
  'Montageschaum / PU-Schaum',
  'Holzleim / Klebstoff',
- 'Beschläge / Scharniere',
- 'Schleifmittel & Verbrauchsmaterial',
- 'Kabel / Leitungen'
+ 'Schleifmittel & Verbrauchsmaterial' 
  ];
 
  const PHOTO_TAGS = [
  { value: '', label: 'Ohne Tag', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' },
- { value: 'Vorher', label: 'Vorher', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' },
- { value: 'Nachher', label: 'Nachher', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+ { value: 'Vorher', label: 'Zustand: Vorher', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' },
+ { value: 'Nachher', label: 'Zustand: Nachher', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
  { value: 'Mangel', label: 'Mangel', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
+ { value: 'Analyse', label: 'Analyse, Kontrolle', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
+ 
  { value: 'Material', label: 'Material', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' }
  ];
 
@@ -1513,7 +1584,8 @@
  const QUALIFICATION_LEVELS = [
  { key: 'meister', label: 'Meister', shortLabel: 'Meister', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
  { key: 'geselle', label: 'Geselle', shortLabel: 'Geselle', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
- { key: 'azubi', label: 'Auszubildender', shortLabel: 'Azubi', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' }
+ { key: 'azubi', label: 'Auszubildender', shortLabel: 'Azubi', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+ { key: 'pauschale', label: 'Pauschale', shortLabel: 'Pauschale', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
  ];
 
  const DEFAULT_BILLING_DATA = {
@@ -1521,7 +1593,8 @@
  rates: {
  meister: 78.00,
  geselle: 68.00,
- azubi: 42.00
+ azubi: 42.00,
+ pauschale: 25.00
  },
  vatRate: 19,
  travelFlat: 25.00,
@@ -1535,14 +1608,27 @@
  function getQualificationRate(qualKey, report = currentReport) {
  const defBill = masterData.billing || DEFAULT_BILLING_DATA;
  const rates = defBill.rates || DEFAULT_BILLING_DATA.rates;
- const key = (qualKey === 'meister' || qualKey === 'geselle' || qualKey === 'azubi') ? qualKey : 'geselle';
+ const key = (qualKey === 'meister' || qualKey === 'geselle' || qualKey === 'azubi' || qualKey === 'pauschale') ? qualKey : 'geselle';
+
+ if (key === 'pauschale') {
+ if (rates.pauschale !== undefined && rates.pauschale !== '' && !isNaN(Number(rates.pauschale))) {
+ return Number(rates.pauschale);
+ }
+ return Number(DEFAULT_BILLING_DATA.rates.pauschale ?? 25);
+ }
+
+ if (key === 'geselle') {
+ const customRate = report?.billing?.hourlyRate;
+ const defaultGeselle = Number(rates.geselle ?? defBill.hourlyRate ?? 68);
+ if (customRate !== undefined && customRate !== '' && !isNaN(Number(customRate)) && Number(customRate) !== defaultGeselle) {
+ return Number(customRate);
+ }
+ }
+
  if (rates[key] !== undefined && rates[key] !== '' && !isNaN(Number(rates[key]))) {
  return Number(rates[key]);
  }
- if (report?.billing?.hourlyRate !== undefined && !isNaN(Number(report.billing.hourlyRate))) {
- return Number(report.billing.hourlyRate);
- }
- return Number(defBill.hourlyRate ?? 68);
+ return defaultGeselle;
  }
 
  let masterData = {
@@ -1697,28 +1783,38 @@
  let totalNetMinutes = 0;
  let rawLaborNet = 0;
  const byQualification = {
- meister: { key: 'meister', label: 'Meister', minutes: 0, decHours: 0, rate: getQualificationRate('meister', report), laborNet: 0 },
- geselle: { key: 'geselle', label: 'Geselle', minutes: 0, decHours: 0, rate: getQualificationRate('geselle', report), laborNet: 0 },
- azubi: { key: 'azubi', label: 'Auszubildender', minutes: 0, decHours: 0, rate: getQualificationRate('azubi', report), laborNet: 0 }
+ meister: { key: 'meister', label: 'Meister', minutes: 0, decHours: 0, rate: getQualificationRate('meister', report), laborNet: 0, count: 0, isFlat: false },
+ geselle: { key: 'geselle', label: 'Geselle', minutes: 0, decHours: 0, rate: getQualificationRate('geselle', report), laborNet: 0, count: 0, isFlat: false },
+ azubi: { key: 'azubi', label: 'Auszubildender', minutes: 0, decHours: 0, rate: getQualificationRate('azubi', report), laborNet: 0, count: 0, isFlat: false },
+ pauschale: { key: 'pauschale', label: 'Pauschale', minutes: 0, decHours: 0, rate: getQualificationRate('pauschale', report), laborNet: 0, count: 0, isFlat: true }
  };
 
  (report.positionen || []).forEach((pos) => {
  const net = calculateNetMinutes(pos);
- const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi')
+ const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale')
  ? pos.qualifikation
  : 'geselle';
  const rate = getQualificationRate(qKey, report);
- if (net !== null && net > 0) {
+ if (qKey === 'pauschale') {
+ byQualification.pauschale.count += 1;
+ rawLaborNet += rate;
+ } else if (net !== null && net > 0) {
  totalNetMinutes += net;
  byQualification[qKey].minutes += net;
+ byQualification[qKey].count += 1;
  const posHours = net / 60;
  rawLaborNet += posHours * rate;
  }
  });
 
  Object.values(byQualification).forEach((entry) => {
+ if (entry.isFlat) {
+ entry.decHours = 0;
+ entry.laborNet = Number((entry.count * entry.rate).toFixed(2));
+ } else {
  entry.decHours = Number((entry.minutes / 60).toFixed(2));
  entry.laborNet = Number(((entry.minutes / 60) * entry.rate).toFixed(2));
+ }
  });
 
  const decHours = Number((totalNetMinutes / 60).toFixed(2));
@@ -1909,6 +2005,9 @@
  const rawPrefs = localStorage.getItem(STORAGE_KEY_PREFS);
  if (rawPrefs) uiPrefs = { ...uiPrefs, ...JSON.parse(rawPrefs) };
  } catch (e) {}
+ if (window.innerWidth < 1024) {
+ uiPrefs.viewMode = 'cards';
+ }
 
  try {
  const rawMd = localStorage.getItem(STORAGE_KEY_MASTERDATA);
@@ -2200,7 +2299,7 @@
  <button
  type="button"
  data-quick-task="${escapeHtml(task)}"
- class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-50 hover:text-brand-700 hover:border-brand-200 border border-transparent transition-soft"
+ class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-brand-50 hover:text-brand-700 hover:border-brand-200 border border-transparent active:scale-95 transition-soft shrink-0"
  >
  + ${escapeHtml(task)}
  </button>
@@ -2214,7 +2313,7 @@
  <button
  type="button"
  data-quick-material="${escapeHtml(mat)}"
- class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 border border-emerald-200/70 transition-soft"
+ class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-xl sm:rounded-lg text-xs font-medium bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 border border-emerald-200/70 active:scale-95 transition-soft shrink-0"
  >
  + ${escapeHtml(mat)}
  </button>
@@ -2229,13 +2328,13 @@
  elViewTableWrapper.classList.remove('hidden');
  elViewCardsWrapper.classList.add('hidden');
 
- btnTable.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-700 shadow-2xs transition-soft';
+ btnTable.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-700 shadow-sm transition-soft';
  btnCards.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-soft';
  } else {
  elViewCardsWrapper.classList.remove('hidden');
  elViewTableWrapper.classList.add('hidden');
 
- btnCards.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-700 shadow-2xs transition-soft';
+ btnCards.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-700 shadow-sm transition-soft';
  btnTable.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-soft';
  }
  requestAnimationFrame(() => autoResizeAllFields());
@@ -2417,8 +2516,11 @@
 
  if (line1El) {
  const activeQualParts = Object.values(bill.byQualification)
- .filter((q) => q.minutes > 0)
- .map((q) => `${q.label}: ${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std. (${formatEuro(q.laborNet)})`);
+ .filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0)
+ .map((q) => q.isFlat
+ ? `${q.label}: ${q.count}× ${formatEuro(q.rate)} (${formatEuro(q.laborNet)})`
+ : `${q.label}: ${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std. (${formatEuro(q.laborNet)})`
+ );
  line1El.textContent = activeQualParts.length > 0
  ? activeQualParts.join(' • ')
  : `Arbeitszeit gesamt: ${bill.decHours.toFixed(2).replace('.', ',')} h = ${formatEuro(bill.laborNet)}`;
@@ -2434,6 +2536,7 @@
  function updateSinglePositionDurationDisplay(index) {
  const pos = currentReport.positionen[index];
  if (!pos) return;
+ if (pos.qualifikation === 'pauschale') return;
  const netMins = calculateNetMinutes(pos);
  const durObj = formatDuration(netMins);
  const overnight = isOvernightShift(pos.startzeit, pos.endezeit);
@@ -2485,9 +2588,11 @@
  const overnight = isOvernightShift(pos.startzeit, pos.endezeit);
  const isFirst = index === 0;
  const isLast = index === currentReport.positionen.length - 1;
- const qualKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi') ? pos.qualifikation : 'geselle';
+ const qualKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale') ? pos.qualifikation : 'geselle';
+ const isPauschale = qualKey === 'pauschale';
  const qualMeta = getQualificationMeta(qualKey);
  const qualRate = getQualificationRate(qualKey, currentReport);
+ const unitSuffix = isPauschale ? ' pauschal' : '/Std.';
  const qualOptionsHtml = QUALIFICATION_LEVELS.map((q) => {
  const r = getQualificationRate(q.key, currentReport);
  const rateSuffix = uiPrefs.showPrices ? ` (${formatEuro(r)})` : '';
@@ -2542,9 +2647,11 @@
  </td>
 
  <td class="py-2 px-2">
- <div id="table-duration-${index}" class="px-2 py-1.5 rounded-lg bg-brand-50/70 border border-brand-100 text-xs">
- <div class="font-bold text-slate-900 tabular-nums">${durObj.hhmm}</div>
- <div class="text-[11px] font-medium text-brand-700 tabular-nums">${durObj.decimal}${overnight ? ' <span class="text-amber-600 font-semibold">(+1T)</span>' : ''}</div>
+ <div id="table-duration-${index}" class="px-2 py-1.5 rounded-lg ${isPauschale ? 'bg-emerald-50/70 border border-emerald-100' : 'bg-brand-50/70 border border-brand-100'} text-xs">
+ ${isPauschale
+ ? `<div class="font-bold text-emerald-900">Pauschale</div><div class="text-[11px] font-medium text-emerald-700">Festpreis</div>`
+ : `<div class="font-bold text-slate-900 tabular-nums">${durObj.hhmm}</div><div class="text-[11px] font-medium text-brand-700 tabular-nums">${durObj.decimal}${overnight ? ' <span class="text-amber-600 font-semibold">(+1T)</span>' : ''}</div>`
+ }
  </div>
  </td>
  <td class="py-2 px-2">
@@ -2554,9 +2661,9 @@
  data-field="qualifikation"
  class="pos-input w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"
  >${qualOptionsHtml}</select>
- ${uiPrefs.showPrices ? `<div class="text-[11px] font-semibold text-emerald-700 px-1 tabular-nums">${formatEuro(qualRate)}/Std.</div>` : ''}
+ ${uiPrefs.showPrices ? `<div class="text-[11px] font-semibold text-emerald-700 px-1 tabular-nums">${formatEuro(qualRate)}${unitSuffix}</div>` : ''}
  </div>
- <div data-print-mirror="${index}-qualifikation" class="hidden print-only font-medium">${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` (${formatEuro(qualRate)}/Std.)` : ''}</div>
+ <div data-print-mirror="${index}-qualifikation" class="hidden print-only font-medium">${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` (${formatEuro(qualRate)}${unitSuffix})` : ''}</div>
  </td>
  <td class="py-2 px-2">
  <div class="relative flex items-start no-print">
@@ -2630,19 +2737,21 @@
  elTableBody.appendChild(tr);
 
  const card = document.createElement('div');
- card.className = 'bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3.5';
+ card.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3.5';
  card.innerHTML = `
  <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
  <div class="flex flex-wrap items-center gap-2">
  <span class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-xs">
  Pos. ${posNumber}
  </span>
- <div id="card-duration-${index}" class="text-xs font-semibold text-slate-800 bg-brand-50 border border-brand-100 px-2.5 py-1 rounded-lg tabular-nums">
- ${durObj.hhmm} <span class="text-brand-700">(${durObj.decimal})</span>
- ${overnight ? '<span class="text-amber-600 ml-1">(+1 Tag)</span>' : ''}
+ <div id="card-duration-${index}" class="text-xs font-semibold ${isPauschale ? 'text-emerald-900 bg-emerald-50 border border-emerald-200' : 'text-slate-800 bg-brand-50 border border-brand-100'} px-2.5 py-1 rounded-lg tabular-nums">
+ ${isPauschale
+ ? `Pauschale <span class="text-emerald-700">(Festpreis)</span>`
+ : `${durObj.hhmm} <span class="text-brand-700">(${durObj.decimal})</span>${overnight ? '<span class="text-amber-600 ml-1">(+1 Tag)</span>' : ''}`
+ }
  </div>
  <span class="px-2 py-0.5 rounded-md text-xs font-semibold border ${qualMeta.badgeClass}">
- ${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` • ${formatEuro(qualRate)}/Std.` : ''}
+ ${escapeHtml(qualMeta.label)}${uiPrefs.showPrices ? ` • ${formatEuro(qualRate)}${unitSuffix}` : ''}
  </span>
  </div>
 
@@ -2925,7 +3034,7 @@
  type="button"
  data-photo-delete="${idx}"
  title="Foto entfernen"
- class="no-print absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-slate-900/80 text-white hover:bg-rose-600 transition-soft shadow-xs"
+ class="no-print absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-slate-900/80 text-white hover:bg-rose-600 transition-soft shadow"
  >
  <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
  </button>
@@ -2933,7 +3042,7 @@
  <span class="px-2 py-0.5 rounded bg-slate-900/75 text-white text-[11px] font-semibold">
  Foto ${idx + 1}
  </span>
- ${getPhotoTagBadgeHtml(activeTag, 'shadow-2xs')}
+ ${getPhotoTagBadgeHtml(activeTag, 'shadow-sm')}
  </div>
  </div>
 
@@ -3039,7 +3148,8 @@
  if (field === 'qualifikation') {
  const qMeta = getQualificationMeta(target.value);
  const qRate = getQualificationRate(target.value, currentReport);
- mirrorEl.textContent = `${qMeta.label}${uiPrefs.showPrices ? ` (${formatEuro(qRate)}/Std.)` : ''}`;
+ const uSuffix = target.value === 'pauschale' ? ' pauschal' : '/Std.';
+ mirrorEl.textContent = `${qMeta.label}${uiPrefs.showPrices ? ` (${formatEuro(qRate)}${uSuffix})` : ''}`;
  } else {
  mirrorEl.textContent = (target.value || '').trim() || '-';
  }
@@ -3157,6 +3267,7 @@
  document.getElementById('bill-rate-meister').value = rates.meister ?? 78;
  document.getElementById('bill-rate-geselle').value = rates.geselle ?? b.hourlyRate ?? 68;
  document.getElementById('bill-rate-azubi').value = rates.azubi ?? 42;
+ document.getElementById('bill-rate-pauschale').value = rates.pauschale ?? 25;
  document.getElementById('bill-vat-rate').value = String(b.vatRate ?? 19);
  document.getElementById('bill-travel-flat').value = b.travelFlat ?? 25;
  document.getElementById('bill-km-rate').value = b.kmRate ?? 0.50;
@@ -3197,6 +3308,8 @@
  const barEl = document.getElementById('storage-quota-bar');
  const warnBoxEl = document.getElementById('storage-quota-warning');
  const warnDotEl = document.getElementById('storage-header-warn-dot');
+ const mobMoreDot = document.getElementById('mobile-more-warn-dot');
+ const mobMenuPill = document.getElementById('mobile-menu-warn-pill');
 
  if (labelEl) {
  labelEl.textContent = `${usedMB.toFixed(2).replace('.', ',')} MB / ca. 5,0 MB (${percent} %)`;
@@ -3214,6 +3327,13 @@
  }
  if (warnDotEl) {
  warnDotEl.classList.toggle('hidden', percent < 80);
+ }
+ if (mobMoreDot) {
+ mobMoreDot.classList.toggle('hidden', percent < 80);
+ }
+ if (mobMenuPill) {
+ mobMenuPill.classList.toggle('hidden', percent < 80);
+ mobMenuPill.textContent = `${percent}%`;
  }
  }
 
@@ -3454,7 +3574,7 @@
  }
 
  listEl.innerHTML = filtered.map((c) => `
- <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between gap-3">
+ <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-3">
  <div class="min-w-0 flex-1">
  <div class="font-bold text-sm text-slate-900 break-words">${escapeHtml(c.name)}</div>
  ${c.address ? `<div class="text-xs text-slate-600 whitespace-pre-wrap break-words mt-0.5"><i data-lucide="map-pin" class="w-3 h-3 inline mr-1 text-slate-400"></i>${escapeHtml(c.address)}</div>` : ''}
@@ -3502,7 +3622,7 @@
  }
 
  listEl.innerHTML = filtered.map((p) => `
- <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between gap-3">
+ <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-3">
  <div class="min-w-0 flex-1">
  <div class="font-bold text-sm text-slate-900 break-words">${escapeHtml(p.name)}</div>
  <div class="text-xs text-slate-500 whitespace-pre-wrap break-words mt-0.5">
@@ -3542,6 +3662,8 @@
 
  function updateArchiveBadge() {
  document.getElementById('history-badge').textContent = savedReports.length;
+ const mobHistBadge = document.getElementById('mobile-history-badge');
+ if (mobHistBadge) mobHistBadge.textContent = savedReports.length;
  document.getElementById('history-count').textContent = `${savedReports.length} ${savedReports.length === 1 ? 'Nachweis' : 'Nachweise'} gespeichert`;
 
  const badge = document.getElementById('save-status-badge');
@@ -3682,7 +3804,7 @@
  const photoCount = Array.isArray(rep.fotos) ? rep.fotos.length : 0;
 
  return `
- <div class="bg-white rounded-xl border ${isCurrent ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-slate-200'} p-3.5 shadow-2xs flex items-center justify-between gap-3">
+ <div class="bg-white rounded-xl border ${isCurrent ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-slate-200'} p-3.5 shadow-sm flex items-center justify-between gap-3">
  <div class="min-w-0 flex-1">
  <div class="flex items-center gap-2">
  <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(formatDateGerman(rep.datum))}</span>
@@ -3736,8 +3858,8 @@
 
  if (btn) {
  btn.className = isEnabled
- ? 'no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-brand-600 text-white border-brand-700 hover:bg-brand-700 shadow-2xs'
- : 'no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+ ? 'no-print inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-[11px] font-semibold border transition-soft shrink-0 bg-brand-600 text-white border-brand-700 hover:bg-brand-700 shadow-sm'
+ : 'no-print inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-[11px] font-semibold border transition-soft shrink-0 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
  btn.innerHTML = isEnabled
  ? '<i data-lucide="pen-tool" class="w-3 h-3"></i><span>Bearbeiten: Ein</span>'
  : '<i data-lucide="lock" class="w-3 h-3"></i><span>Bearbeiten: Aus</span>';
@@ -3745,8 +3867,8 @@
 
  if (box) {
  box.className = isEnabled
- ? 'sig-pad-box relative h-24 w-full rounded-xl bg-white border-2 border-dashed border-brand-400 ring-2 ring-brand-500/15 overflow-hidden transition-soft'
- : 'sig-pad-box relative h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft';
+ ? 'sig-pad-box relative h-36 sm:h-24 w-full rounded-xl bg-white border-2 border-dashed border-brand-400 ring-2 ring-brand-500/15 overflow-hidden transition-soft'
+ : 'sig-pad-box relative h-36 sm:h-24 w-full rounded-xl bg-slate-100/80 border border-solid border-slate-200 overflow-hidden transition-soft';
  }
 
  if (canvas) {
@@ -3766,6 +3888,10 @@
 
  if (placeInput) {
  placeInput.disabled = !isEnabled;
+ }
+
+ if (signaturePads[role]) {
+ requestAnimationFrame(() => signaturePads[role].renderFromReport());
  }
 
  refreshIcons();
@@ -4093,7 +4219,7 @@
  children: [
  new Paragraph({
  spacing: { after: 20 },
- children: [new TextRun({ text: 'LEISTUNGSNACHWEIS ', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
+ children: [new TextRun({ text: 'LEISTUNGSNACHWEIS', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
  }),
  new Paragraph({
  children: [new TextRun({ text: 'Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten und Materialverbrauch', size: 17, color: '64748B', font: 'Calibri' })]
@@ -4213,15 +4339,18 @@
 
  let totalNetMinutes = 0;
  currentReport.positionen.forEach((pos, idx) => {
- const net = calculateNetMinutes(pos);
- if (net !== null && net > 0) totalNetMinutes += net;
+ const isPauschalePos = pos.qualifikation === 'pauschale';
+ const net = isPauschalePos ? null : calculateNetMinutes(pos);
+ if (!isPauschalePos && net !== null && net > 0) totalNetMinutes += net;
 
- const hhmm = net !== null
+ const hhmm = isPauschalePos
+ ? 'Pauschal'
+ : (net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
- : '-';
+ : '-');
  const qualMeta = getQualificationMeta(pos.qualifikation);
  const qualText = uiPrefs.showPrices
- ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}/Std.)`
+ ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
  : qualMeta.label;
  const rowFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
 
@@ -4270,17 +4399,25 @@
 
  const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')} Std.`;
  const billTotalsForWord = getReportBillingTotals(currentReport);
- const activeQualSums = Object.values(billTotalsForWord.byQualification).filter((q) => q.minutes > 0);
+ const activeQualSums = Object.values(billTotalsForWord.byQualification).filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0);
 
  if (!isNoTimeMode) {
+ const leftSpan = isFullMode ? 3 : 1;
+ const rightSpan = colWidths.length - leftSpan - 1;
+
  activeQualSums.forEach((qEntry) => {
- const qHHMM = `${String(Math.floor(qEntry.minutes / 60)).padStart(2, '0')}:${String(qEntry.minutes % 60).padStart(2, '0')} Std.`;
+ const qHHMM = qEntry.isFlat
+ ? `${qEntry.count}×`
+ : `${String(Math.floor(qEntry.minutes / 60)).padStart(2, '0')}:${String(qEntry.minutes % 60).padStart(2, '0')} Std.`;
  const qDecStr = `${qEntry.decHours.toFixed(2).replace('.', ',')} h`;
+ const qDetailText = qEntry.isFlat
+ ? (uiPrefs.showPrices ? `(${qEntry.count} × ${formatEuro(qEntry.rate)} = ${formatEuro(qEntry.laborNet)})` : '(Pauschalposition)')
+ : (uiPrefs.showPrices ? `(${qDecStr} × ${formatEuro(qEntry.rate)}/Std. = ${formatEuro(qEntry.laborNet)})` : `(${qDecStr})`);
  posRows.push(new TableRow({
  cantSplit: true,
  children: [
  new TableCell({
- columnSpan: isFullMode ? 3 : 1,
+ columnSpan: leftSpan,
  shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
  margins: { top: 65, bottom: 65, left: 60, right: 60 },
  children: makeTextLines(
@@ -4294,15 +4431,10 @@
  children: makeTextLines(qHHMM, { bold: true, size: 17, color: '0F172A', alignment: AlignmentType.CENTER })
  }),
  new TableCell({
- columnSpan: 4,
+ columnSpan: rightSpan,
  shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
  margins: { top: 65, bottom: 65, left: 60, right: 60 },
- children: makeTextLines(
- uiPrefs.showPrices
- ? `(${qDecStr} × ${formatEuro(qEntry.rate)}/Std. = ${formatEuro(qEntry.laborNet)})`
- : `(${qDecStr})`,
- { size: 16, color: '475569' }
- )
+ children: makeTextLines(qDetailText, { size: 16, color: '475569' })
  })
  ]
  }));
@@ -4312,7 +4444,7 @@
  cantSplit: true,
  children: [
  new TableCell({
- columnSpan: isFullMode ? 3 : 1,
+ columnSpan: leftSpan,
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
  margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(
@@ -4326,7 +4458,7 @@
  children: makeTextLines(totalHHMM, { bold: true, size: 18, color: '0F172A', alignment: AlignmentType.CENTER })
  }),
  new TableCell({
- columnSpan: 4,
+ columnSpan: rightSpan,
  shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
  margins: { top: 80, bottom: 80, left: 60, right: 60 },
  children: makeTextLines(uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Abrechnung', { italics: true, size: 16, color: '475569' })
@@ -4368,8 +4500,11 @@
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
  const qualLaborLines = Object.values(bill.byQualification)
- .filter((q) => q.minutes > 0)
- .map((q) => [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]);
+ .filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0)
+ .map((q) => q.isFlat
+ ? [`Pauschale (${q.count}× ${formatEuro(q.rate)})`, formatEuro(q.laborNet), false]
+ : [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]
+ );
  if (qualLaborLines.length === 0) {
  qualLaborLines.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), false]);
  }
@@ -4647,7 +4782,7 @@
  function openWordExportModal() {
  const modal = document.getElementById('word-export-modal');
  if (!modal) {
- exportToWord(true);
+ exportToWord('full');
  return;
  }
  modal.classList.remove('hidden');
@@ -4867,15 +5002,18 @@
  // Leistungspositionen ab Zeile 11
  let currentRowNum = 11;
  currentReport.positionen.forEach((pos, idx) => {
- const net = calculateNetMinutes(pos);
- if (net !== null && net > 0) totalNetMinutes += net;
+ const isPauschalePos = pos.qualifikation === 'pauschale';
+ const net = isPauschalePos ? null : calculateNetMinutes(pos);
+ if (!isPauschalePos && net !== null && net > 0) totalNetMinutes += net;
 
- const hhmm = net !== null
+ const hhmm = isPauschalePos
+ ? 'Pauschal'
+ : (net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
- : '-';
+ : '-');
  const qualMeta = getQualificationMeta(pos.qualifikation);
  const qualCellVal = uiPrefs.showPrices
- ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}/Std.)`
+ ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
  : qualMeta.label;
 
  const rowValues = [
@@ -4963,8 +5101,11 @@
  currentRowNum++;
 
  const qualLaborExcelRows = Object.values(bill.byQualification)
- .filter((q) => q.minutes > 0)
- .map((q) => [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]);
+ .filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0)
+ .map((q) => q.isFlat
+ ? [`Pauschale (${q.count}× ${formatEuro(q.rate)})`, formatEuro(q.laborNet), false]
+ : [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]
+ );
  if (qualLaborExcelRows.length === 0) {
  qualLaborExcelRows.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), false]);
  }
@@ -5041,7 +5182,7 @@
  extension: 'png'
  });
  ws.addImage(sigId1, {
- tl: { col: 0.2, row: sigImageRow - 0.9 },
+ tl: { col: 0.15, row: sigImageRow - 1 },
  ext: { width: 170, height: 52 }
  });
  } catch (e) {}
@@ -5054,7 +5195,7 @@
  extension: 'png'
  });
  ws.addImage(sigId2, {
- tl: { col: 5.1, row: sigImageRow - 0.9 },
+ tl: { col: 5.05, row: sigImageRow - 1 },
  ext: { width: 170, height: 52 }
  });
  } catch (e) {}
@@ -5235,18 +5376,21 @@
 
  let totalNetMinutes = 0;
  currentReport.positionen.forEach((pos, idx) => {
- const net = calculateNetMinutes(pos);
- if (net !== null && net > 0) totalNetMinutes += net;
+ const isPauschalePos = pos.qualifikation === 'pauschale';
+ const net = isPauschalePos ? null : calculateNetMinutes(pos);
+ if (!isPauschalePos && net !== null && net > 0) totalNetMinutes += net;
 
- const hhmm = net !== null
+ const hhmm = isPauschalePos
+ ? 'Pauschal'
+ : (net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
- : '';
+ : '');
  const qualMeta = getQualificationMeta(pos.qualifikation);
 
  lines.push([
  idx + 1,
- pos.startzeit,
- pos.endezeit,
+ isPauschalePos ? '' : pos.startzeit,
+ isPauschalePos ? '' : pos.endezeit,
  hhmm,
  qualMeta.label,
  pos.taetigkeit,
@@ -5302,11 +5446,14 @@
  lines.push('Ausgeführte Positionen:');
 
  currentReport.positionen.forEach((pos, idx) => {
- const net = calculateNetMinutes(pos);
+ const isPauschalePos = pos.qualifikation === 'pauschale';
+ const net = isPauschalePos ? null : calculateNetMinutes(pos);
  const posDur = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')} Std.`
  : '--:--';
- const timePart = (pos.startzeit || pos.endezeit) ? ` (${pos.startzeit || '?'}–${pos.endezeit || '?'}, ${posDur})` : '';
+ const timePart = isPauschalePos
+ ? ' (Pauschale)'
+ : ((pos.startzeit || pos.endezeit) ? ` (${pos.startzeit || '?'}–${pos.endezeit || '?'}, ${posDur})` : '');
  const qualMeta = getQualificationMeta(pos.qualifikation);
  const taskPart = (pos.taetigkeit || '').trim() || 'Ohne Tätigkeitsbeschreibung';
  lines.push(`${idx + 1}. [${qualMeta.label}] ${taskPart}${timePart}`);
@@ -6084,6 +6231,7 @@
  const meisterRate = Math.max(0, Number(document.getElementById('bill-rate-meister').value) || 0);
  const geselleRate = Math.max(0, Number(document.getElementById('bill-rate-geselle').value) || 0);
  const azubiRate = Math.max(0, Number(document.getElementById('bill-rate-azubi').value) || 0);
+ const pauschaleRate = Math.max(0, Number(document.getElementById('bill-rate-pauschale').value) || 0);
  const vatRate = Number(document.getElementById('bill-vat-rate').value) || 0;
  const travelFlat = Math.max(0, Number(document.getElementById('bill-travel-flat').value) || 0);
  const kmRate = Math.max(0, Number(document.getElementById('bill-km-rate').value) || 0);
@@ -6093,7 +6241,8 @@
  rates: {
  meister: meisterRate,
  geselle: geselleRate,
- azubi: azubiRate
+ azubi: azubiRate,
+ pauschale: pauschaleRate
  },
  vatRate,
  travelFlat,
@@ -6212,7 +6361,9 @@
  });
 
  elTableBody.addEventListener('input', handlePositionInput);
+ elTableBody.addEventListener('change', handlePositionInput);
  elViewCardsWrapper.addEventListener('input', handlePositionInput);
+ elViewCardsWrapper.addEventListener('change', handlePositionInput);
  elTableBody.addEventListener('click', handlePositionClick);
  elViewCardsWrapper.addEventListener('click', handlePositionClick);
 
@@ -6363,9 +6514,17 @@
  }
  });
 
+ const btnMobMore = document.getElementById('btn-mobile-more-menu');
+ const mobMoreDropdown = document.getElementById('mobile-more-dropdown');
+ const closeMobileMoreDropdown = () => {
+ if (mobMoreDropdown) mobMoreDropdown.classList.add('hidden');
+ if (btnMobMore) btnMobMore.setAttribute('aria-expanded', 'false');
+ };
+
  document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
  document.getElementById('photo-lightbox-modal').addEventListener('click', (e) => {
  if (e.target.id === 'photo-lightbox-modal') closeLightbox();
+ closeMobileMoreDropdown();
  });
 
  document.getElementById('btn-save-report').addEventListener('click', saveCurrentReport);
@@ -6385,7 +6544,55 @@
  document.getElementById('btn-word-mode-none').addEventListener('click', () => exportToWord('none'));
 
  document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
- document.getElementById('btn-mobile-excel').addEventListener('click', exportToExcel);
+ const btnMobExcel = document.getElementById('btn-mobile-excel');
+ if (btnMobExcel) btnMobExcel.addEventListener('click', exportToExcel);
+
+ // Mobile Top-Header & Overflow-Menü
+ const btnMobTopNew = document.getElementById('btn-mobile-top-new');
+ if (btnMobTopNew) btnMobTopNew.addEventListener('click', startNewReport);
+
+ const btnMobTopHist = document.getElementById('btn-mobile-top-history');
+ if (btnMobTopHist) btnMobTopHist.addEventListener('click', openHistoryDrawer);
+
+ const btnMobTopSave = document.getElementById('btn-mobile-top-save');
+ if (btnMobTopSave) btnMobTopSave.addEventListener('click', saveCurrentReport);
+
+ if (btnMobMore && mobMoreDropdown) {
+ btnMobMore.addEventListener('click', (e) => {
+ e.stopPropagation();
+ const isHidden = mobMoreDropdown.classList.contains('hidden');
+ if (isHidden) {
+ mobMoreDropdown.classList.remove('hidden');
+ btnMobMore.setAttribute('aria-expanded', 'true');
+ refreshIcons();
+ } else {
+ closeMobileMoreDropdown();
+ }
+ });
+
+ document.addEventListener('click', (e) => {
+ if (!mobMoreDropdown.classList.contains('hidden') && !mobMoreDropdown.contains(e.target) && !btnMobMore.contains(e.target)) {
+ closeMobileMoreDropdown();
+ }
+ });
+
+ mobMoreDropdown.querySelectorAll('button[data-mobile-menu-action]').forEach((item) => {
+ item.addEventListener('click', () => {
+ const act = item.dataset.mobileMenuAction;
+ closeMobileMoreDropdown();
+ if (act === 'next-day') startNextDayReport();
+ else if (act === 'masterdata') openMasterDataDrawer('customers');
+ else if (act === 'word') openWordExportModal();
+ else if (act === 'excel') exportToExcel();
+ else if (act === 'csv') exportToCsv();
+ else if (act === 'share') shareCurrentReport();
+ else if (act === 'print') {
+ syncHeaderPrintMirrors();
+ window.print();
+ }
+ });
+ });
+ }
  document.getElementById('btn-export-csv').addEventListener('click', exportToCsv);
  document.getElementById('btn-share-report').addEventListener('click', shareCurrentReport);
  document.getElementById('btn-mobile-share').addEventListener('click', shareCurrentReport);
@@ -6527,6 +6734,7 @@
  closeWordExportModal();
  closeShareModal();
  closeLightbox();
+ if (typeof closeMobileMoreDropdown === 'function') closeMobileMoreDropdown();
  }
  });
 

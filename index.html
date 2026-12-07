@@ -278,6 +278,8 @@
  <datalist id="list-projekte"></datalist>
  <datalist id="list-taetigkeiten"></datalist>
  <datalist id="list-materialien"></datalist>
+ <!-- Autocomplete-Popover für mehrzeilige Textareas (Tätigkeit & Material) -->
+ <div id="textarea-autocomplete-popup" class="hidden fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto py-1 text-sm no-print"></div>
 
  <!-- Toast-Benachrichtigungen -->
  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
@@ -1258,6 +1260,7 @@
  <th class="py-2.5 px-2.5 w-14 text-center">Pos.</th>
  <th class="py-2.5 px-2.5 w-32">Startzeit</th>
  <th class="py-2.5 px-2.5 w-32">Endezeit</th>
+ <th class="py-2.5 px-2.5 w-24">Pause (Min.)</th>
  <th class="py-2.5 px-2.5 w-32">Arbeitszeit</th>
  <th class="py-2.5 px-2.5 w-36">Qualifikation</th>
  <th class="py-2.5 px-2.5 min-w-[190px]">Tätigkeit</th>
@@ -1754,7 +1757,8 @@
  function calculateNetMinutes(pos) {
  const raw = calculateRawMinutes(pos.startzeit, pos.endezeit);
  if (raw === null) return null;
- let net = Math.max(0, raw);
+ const pauseMins = Math.max(0, parseInt(pos.pause, 10) || 0);
+ let net = Math.max(0, raw - pauseMins);
 
  if (uiPrefs.roundTo15 && net > 0) {
  net = Math.round(net / 15) * 15;
@@ -1865,11 +1869,12 @@
  .replace(/'/g, '&#039;');
  }
 
- function createEmptyPosition(defaultStart = '07:30', defaultEnd = '12:00', defaultQual = 'geselle') {
+ function createEmptyPosition(defaultStart = '07:30', defaultEnd = '12:00', defaultQual = 'geselle', defaultPause = 0) {
  return {
  id: 'pos-' + Math.random().toString(36).substring(2, 9),
  startzeit: defaultStart,
  endezeit: defaultEnd,
+ pause: defaultPause,
  qualifikation: defaultQual,
  taetigkeit: '',
  material: '',
@@ -2576,7 +2581,7 @@
  if (currentReport.positionen.length === 0) {
  elTableBody.innerHTML = `
  <tr>
- <td colspan="9" class="py-10 px-4 text-center text-slate-500">
+ <td colspan="10" class="py-10 px-4 text-center text-slate-500">
  <p class="text-sm font-medium">Noch keine Leistungspositionen vorhanden.</p>
  <p class="text-xs text-slate-400 mt-1">Klicken Sie auf „+ Position“, um einen Zeiteintrag hinzuzufügen.</p>
  </td>
@@ -2655,6 +2660,23 @@
  >Jetzt</button>
  </div>
  <div data-print-mirror="${index}-endezeit" class="hidden print-only tabular-nums font-medium">${escapeHtml(pos.endezeit || '-')}</div>
+ </td>
+
+ <td class="py-2 px-2">
+ <div class="no-print">
+ <input
+ type="number"
+ min="0"
+ step="5"
+ placeholder="0"
+ data-index="${index}"
+ data-field="pause"
+ value="${pos.pause ? escapeHtml(String(pos.pause)) : ''}"
+ title="Pausenzeit in Minuten"
+ class="pos-input w-full px-2 py-1.5 text-xs sm:text-sm text-center bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums"
+ />
+ </div>
+ <div data-print-mirror="${index}-pause" class="hidden print-only tabular-nums text-center font-medium">${(parseInt(pos.pause, 10) || 0) > 0 ? escapeHtml(String(parseInt(pos.pause, 10))) + ' Min.' : '-'}</div>
  </td>
 
  <td class="py-2 px-2">
@@ -2782,7 +2804,7 @@
  </div>
  </div>
 
- <div class="grid grid-cols-2 gap-3">
+ <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
  <div>
  <div class="flex items-center justify-between mb-1.5">
  <label class="text-xs font-semibold text-slate-600">Startzeit</label>
@@ -2807,6 +2829,27 @@
  data-index="${index}"
  data-field="endezeit"
  value="${escapeHtml(pos.endezeit)}"
+ class="pos-input w-full min-h-[46px] px-3 py-2.5 text-base font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums"
+ />
+ </div>
+
+ <div class="col-span-2 sm:col-span-1">
+ <div class="flex items-center justify-between mb-1.5">
+ <label class="text-xs font-semibold text-slate-600">Pause (Min.)</label>
+ <div class="flex items-center gap-1">
+ <button type="button" data-action="set-pause" data-pause-val="15" data-index="${index}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 active:scale-95 transition-soft">15</button>
+ <button type="button" data-action="set-pause" data-pause-val="30" data-index="${index}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 active:scale-95 transition-soft">30</button>
+ <button type="button" data-action="set-pause" data-pause-val="45" data-index="${index}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 active:scale-95 transition-soft">45</button>
+ </div>
+ </div>
+ <input
+ type="number"
+ min="0"
+ step="5"
+ placeholder="0 Min."
+ data-index="${index}"
+ data-field="pause"
+ value="${pos.pause ? escapeHtml(String(pos.pause)) : ''}"
  class="pos-input w-full min-h-[46px] px-3 py-2.5 text-base font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums"
  />
  </div>
@@ -3154,6 +3197,10 @@
  autoResizeField(target);
  }
 
+ if (field === 'pause') {
+ currentReport.positionen[index].pause = Math.max(0, parseInt(target.value, 10) || 0);
+ }
+
  const mirrorEl = document.querySelector(`[data-print-mirror="${index}-${field}"]`);
  if (mirrorEl) {
  if (field === 'qualifikation') {
@@ -3161,6 +3208,9 @@
  const qRate = getQualificationRate(target.value, currentReport);
  const uSuffix = target.value === 'pauschale' ? ' pauschal' : '/Std.';
  mirrorEl.textContent = `${qMeta.label}${uiPrefs.showPrices ? ` (${formatEuro(qRate)}${uSuffix})` : ''}`;
+ } else if (field === 'pause') {
+ const pVal = parseInt(target.value, 10) || 0;
+ mirrorEl.textContent = pVal > 0 ? `${pVal} Min.` : '-';
  } else {
  mirrorEl.textContent = (target.value || '').trim() || '-';
  }
@@ -3180,7 +3230,7 @@
  }
  });
 
- if (field === 'startzeit' || field === 'endezeit') {
+ if (field === 'startzeit' || field === 'endezeit' || field === 'pause') {
  updateSinglePositionDurationDisplay(index);
  updateTotals();
  }
@@ -3207,6 +3257,11 @@
  renderPositions();
  } else if (action === 'now-end') {
  currentReport.positionen[index].endezeit = getCurrentHHMM();
+ saveDraft();
+ renderPositions();
+ } else if (action === 'set-pause') {
+ const pVal = Math.max(0, parseInt(btn.dataset.pauseVal, 10) || 0);
+ currentReport.positionen[index].pause = currentReport.positionen[index].pause === pVal ? 0 : pVal;
  saveDraft();
  renderPositions();
  } else if (action === 'move-up' && index > 0) {
@@ -4319,19 +4374,19 @@
  const isNoTimeMode = timeMode === 'none';
 
  const colWidths = isFullMode
- ? [5, 8, 8, 9, 13, 25, 18, 14] // Summe = 100 % (Pos., Start, Ende, Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
+ ? [5, 7, 7, 7, 8, 12, 23, 17, 14] // Summe = 100 % (Pos., Start, Ende, Pause, Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
  : isDurationOnly
  ? [6, 10, 14, 31, 22, 17] // Summe = 100 % (Pos., Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
  : [7, 15, 36, 24, 18]; // Summe = 100 % (Pos., Qualifikation, Tätigkeit, Material, Sonstiges)
 
  const posHeaderLabels = isFullMode
- ? ['Pos.', 'Start', 'Ende', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
+ ? ['Pos.', 'Start', 'Ende', 'Pause', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
  : isDurationOnly
  ? ['Pos.', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
  : ['Pos.', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
 
  const posColIdx = 0;
- const durColIdx = isFullMode ? 3 : isDurationOnly ? 1 : -1;
+ const durColIdx = isFullMode ? 4 : isDurationOnly ? 1 : -1;
 
  const posRows = [
  new TableRow({
@@ -4368,11 +4423,13 @@
  : qualMeta.label;
  const rowFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
 
+ const pauseWordVal = isPauschalePos ? '-' : ((parseInt(pos.pause, 10) || 0) > 0 ? `${parseInt(pos.pause, 10)} Min.` : '-');
  const rowValues = isFullMode
  ? [
  String(idx + 1),
  pos.startzeit || '-',
  pos.endezeit || '-',
+ pauseWordVal,
  hhmm,
  qualText,
  (pos.taetigkeit || '').trim() || '-',
@@ -4416,7 +4473,7 @@
  const activeQualSums = Object.values(billTotalsForWord.byQualification).filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0);
 
  if (!isNoTimeMode) {
- const leftSpan = isFullMode ? 3 : 1;
+ const leftSpan = isFullMode ? 4 : 1;
  const rightSpan = colWidths.length - leftSpan - 1;
 
  activeQualSums.forEach((qEntry) => {
@@ -4885,6 +4942,7 @@
  { key: 'pos', width: 7 },
  { key: 'start', width: 11 },
  { key: 'ende', width: 11 },
+ { key: 'pause', width: 12 },
  { key: 'dauer', width: 13 },
  { key: 'qual', width: 18 },
  { key: 'taetigkeit', width: 34 },
@@ -4924,14 +4982,14 @@
  ].filter(Boolean).join(' • ');
 
  // Firmenkopf in Zeile 1 & 2
- ws.mergeCells('A1:H1');
+ ws.mergeCells('A1:I1');
  const compTitleCell = ws.getCell('A1');
  compTitleCell.value = comp.name || DEFAULT_COMPANY_DATA.name;
  compTitleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF1D4ED8' } };
  compTitleCell.alignment = { vertical: 'middle', horizontal: 'left' };
  ws.getRow(1).height = 20;
 
- ws.mergeCells('A2:H2');
+ ws.mergeCells('A2:I2');
  const compSubCell = ws.getCell('A2');
  compSubCell.value = companyContactLine;
  compSubCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
@@ -4945,8 +5003,8 @@
  titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
  titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
 
- ws.mergeCells('G3:H3');
- const idCell = ws.getCell('G3');
+ ws.mergeCells('H3:I3');
+ const idCell = ws.getCell('H3');
  idCell.value = `Beleg-Nr.: ${currentReport.id || '-'}`;
  idCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1D4ED8' } };
  idCell.alignment = { vertical: 'middle', horizontal: 'right' };
@@ -4965,7 +5023,7 @@
  metaRows.forEach(([label, val], idx) => {
  const rNum = 5 + idx;
  ws.mergeCells(`A${rNum}:B${rNum}`);
- ws.mergeCells(`C${rNum}:H${rNum}`);
+ ws.mergeCells(`C${rNum}:I${rNum}`);
 
  const lblCell = ws.getCell(`A${rNum}`);
  lblCell.value = label;
@@ -4978,7 +5036,7 @@
  valCell.font = { name: 'Calibri', size: 10, bold: idx === 0, color: { argb: 'FF0F172A' } };
  valCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true, indent: 1 };
 
- for (let c = 1; c <= 8; c++) {
+ for (let c = 1; c <= 9; c++) {
  ws.getCell(rNum, c).border = thinBorder;
  }
  ws.getRow(rNum).height = estimateRowHeight([{ text: val, colChars: 90 }], 21, 15);
@@ -4992,6 +5050,7 @@
  'Pos.',
  'Startzeit',
  'Endezeit',
+ 'Pause (Min.)',
  'Arbeitszeit',
  'Qualifikation',
  'Ausgeführte Tätigkeit',
@@ -5007,7 +5066,7 @@
  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
  cell.alignment = {
  vertical: 'middle',
- horizontal: colIdx <= 3 ? 'center' : 'left',
+ horizontal: colIdx <= 4 ? 'center' : 'left',
  wrapText: true
  };
  cell.border = thinBorder;
@@ -5030,10 +5089,12 @@
  ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
  : qualMeta.label;
 
+ const pauseExcelVal = isPauschalePos ? '-' : ((parseInt(pos.pause, 10) || 0) > 0 ? parseInt(pos.pause, 10) : 0);
  const rowValues = [
  idx + 1,
  pos.startzeit || '-',
  pos.endezeit || '-',
+ pauseExcelVal,
  hhmm,
  qualCellVal,
  pos.taetigkeit || '-',
@@ -5050,7 +5111,7 @@
  cell.font = {
  name: 'Calibri',
  size: 10,
- bold: cIdx === 0 || cIdx === 3,
+ bold: cIdx === 0 || cIdx === 4,
  color: { argb: 'FF0F172A' }
  };
  if (isZebra) {
@@ -5058,7 +5119,7 @@
  }
  cell.alignment = {
  vertical: 'top',
- horizontal: cIdx <= 3 ? 'center' : 'left',
+ horizontal: cIdx <= 4 ? 'center' : 'left',
  wrapText: true
  };
  cell.border = thinBorder;
@@ -5077,24 +5138,24 @@
  // Summenzeile
  const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')} Std.`;
 
- ws.mergeCells(`A${currentRowNum}:C${currentRowNum}`);
+ ws.mergeCells(`A${currentRowNum}:D${currentRowNum}`);
  const sumLabelCell = ws.getCell(`A${currentRowNum}`);
  sumLabelCell.value = `GESAMT (${currentReport.positionen.length} Positionen)`;
  sumLabelCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E40AF' } };
  sumLabelCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
- const sumHhmmCell = ws.getCell(`D${currentRowNum}`);
+ const sumHhmmCell = ws.getCell(`E${currentRowNum}`);
  sumHhmmCell.value = totalHHMM;
  sumHhmmCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
  sumHhmmCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
- ws.mergeCells(`E${currentRowNum}:H${currentRowNum}`);
- const sumNoteCell = ws.getCell(`E${currentRowNum}`);
+ ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
+ const sumNoteCell = ws.getCell(`F${currentRowNum}`);
  sumNoteCell.value = uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Abrechnung';
  sumNoteCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF475569' } };
  sumNoteCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
- for (let c = 1; c <= 8; c++) {
+ for (let c = 1; c <= 9; c++) {
  const cell = ws.getCell(currentRowNum, c);
  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
  cell.border = thinBorder;
@@ -5105,7 +5166,7 @@
  // Optionaler Abrechnungsblock in Excel (wenn "Preise anzeigen" aktiv)
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
- ws.mergeCells(`A${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
  const billHeader = ws.getCell(`A${currentRowNum}`);
  billHeader.value = 'ABRECHNUNG & KALKULATION';
  billHeader.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -5134,17 +5195,17 @@
  ];
 
  billRows.forEach(([bLabel, bVal, isBold]) => {
- ws.mergeCells(`A${currentRowNum}:F${currentRowNum}`);
- ws.mergeCells(`G${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`A${currentRowNum}:G${currentRowNum}`);
+ ws.mergeCells(`H${currentRowNum}:I${currentRowNum}`);
  const cL = ws.getCell(`A${currentRowNum}`);
- const cV = ws.getCell(`G${currentRowNum}`);
+ const cV = ws.getCell(`H${currentRowNum}`);
  cL.value = bLabel;
  cV.value = bVal;
  cL.font = { name: 'Calibri', size: 10, bold: isBold, color: { argb: 'FF0F172A' } };
  cV.font = { name: 'Calibri', size: 10, bold: isBold, color: { argb: isBold ? 'FF065F46' : 'FF0F172A' } };
  cL.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
  cV.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
- for (let c = 1; c <= 8; c++) {
+ for (let c = 1; c <= 9; c++) {
  const cell = ws.getCell(currentRowNum, c);
  if (isBold) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
  cell.border = thinBorder;
@@ -5156,14 +5217,14 @@
  }
 
  // Leistungsbestätigung & Unterschriften-Bereich
- ws.mergeCells(`A${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
  const confirmTitle = ws.getCell(`A${currentRowNum}`);
  confirmTitle.value = 'Leistungsbestätigung & Unterschriften';
  confirmTitle.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
  ws.getRow(currentRowNum).height = 20;
  currentRowNum++;
 
- ws.mergeCells(`A${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
  const confirmText = ws.getCell(`A${currentRowNum}`);
  confirmText.value = 'Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.';
  confirmText.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
@@ -5178,7 +5239,7 @@
  placeContractorCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
  placeContractorCell.alignment = { vertical: 'bottom', horizontal: 'left' };
 
- ws.mergeCells(`F${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
  const placeCustomerCell = ws.getCell(`F${currentRowNum}`);
  placeCustomerCell.value = customerPlaceDate;
  placeCustomerCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
@@ -5223,7 +5284,7 @@
  sigLeft.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF334155' } };
  sigLeft.border = { top: { style: 'thin', color: { argb: 'FF64748B' } } };
 
- ws.mergeCells(`F${currentRowNum}:H${currentRowNum}`);
+ ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
  const sigRight = ws.getCell(`F${currentRowNum}`);
  sigRight.value = 'Ort, Datum / Unterschrift Auftraggeber (Kunde)';
  sigRight.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF334155' } };
@@ -5385,7 +5446,7 @@
  ['Beleg-Nr.', 'Datum', 'Kunde', 'Projekt', 'Einsatzort / Adresse'].map(escCsv).join(sep),
  [currentReport.id, germanDate, currentReport.kunde, currentReport.projekt, currentReport.adresse].map(escCsv).join(sep),
  '',
- ['Pos.', 'Startzeit', 'Endezeit', 'Arbeitszeit (HH:MM)', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'].map(escCsv).join(sep)
+ ['Pos.', 'Startzeit', 'Endezeit', 'Pause (Min.)', 'Arbeitszeit (HH:MM)', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'].map(escCsv).join(sep)
  ];
 
  let totalNetMinutes = 0;
@@ -5405,6 +5466,7 @@
  idx + 1,
  isPauschalePos ? '' : pos.startzeit,
  isPauschalePos ? '' : pos.endezeit,
+ isPauschalePos ? '' : (parseInt(pos.pause, 10) || 0),
  hhmm,
  qualMeta.label,
  pos.taetigkeit,
@@ -5415,7 +5477,7 @@
 
  const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')}`;
  lines.push('');
- lines.push(['GESAMT', '', '', totalHHMM, '', '', '', ''].map(escCsv).join(sep));
+ lines.push(['GESAMT', '', '', '', totalHHMM, '', '', '', ''].map(escCsv).join(sep));
 
  const csvContent = '\uFEFF' + lines.join('\r\n');
  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -5465,9 +5527,11 @@
  const posDur = net !== null
  ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')} Std.`
  : '--:--';
+ const pMins = parseInt(pos.pause, 10) || 0;
+ const pausePart = pMins > 0 ? `, Pause ${pMins} Min.` : '';
  const timePart = isPauschalePos
  ? ' (Pauschale)'
- : ((pos.startzeit || pos.endezeit) ? ` (${pos.startzeit || '?'}–${pos.endezeit || '?'}, ${posDur})` : '');
+ : ((pos.startzeit || pos.endezeit) ? ` (${pos.startzeit || '?'}–${pos.endezeit || '?'}${pausePart}, ${posDur})` : '');
  const qualMeta = getQualificationMeta(pos.qualifikation);
  const taskPart = (pos.taetigkeit || '').trim() || 'Ohne Tätigkeitsbeschreibung';
  lines.push(`${idx + 1}. [${qualMeta.label}] ${taskPart}${timePart}`);
@@ -6764,6 +6828,235 @@
  });
  }
 
+ // =========================================================================
+ // AUTOCOMPLETE-POPOVER FÜR MEHRZEILIGE TEXTAREAS (TÄTIGKEIT & MATERIAL)
+ // =========================================================================
+ let activeAutocompleteTextarea = null;
+ let activeAutocompleteIndex = -1;
+ let activeAutocompleteMatches = [];
+
+ function getAutocompleteTokenInfo(textarea) {
+ const val = textarea.value || '';
+ const cursor = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : val.length;
+ const before = val.slice(0, cursor);
+ const after = val.slice(cursor);
+ const sepMatch = before.match(/([,\n;])([^,\n;]*)$/);
+ const tokenStart = sepMatch ? sepMatch.index + 1 : 0;
+ const rawSegment = before.slice(tokenStart);
+ const leadingSpaces = rawSegment.match(/^\s*/)[0];
+ const query = rawSegment.trim();
+ return {
+ val,
+ cursor,
+ tokenStart,
+ leadingSpaces,
+ query,
+ after
+ };
+ }
+
+ function closeTextareaAutocomplete() {
+ const popup = document.getElementById('textarea-autocomplete-popup');
+ if (popup) {
+ popup.classList.add('hidden');
+ popup.innerHTML = '';
+ }
+ activeAutocompleteTextarea = null;
+ activeAutocompleteIndex = -1;
+ activeAutocompleteMatches = [];
+ }
+
+ function positionTextareaAutocomplete(textarea) {
+ const popup = document.getElementById('textarea-autocomplete-popup');
+ if (!popup || popup.classList.contains('hidden')) return;
+ const rect = textarea.getBoundingClientRect();
+ const spaceBelow = window.innerHeight - rect.bottom;
+ const popupHeight = Math.min(popup.offsetHeight || 200, 224);
+ popup.style.width = Math.max(220, Math.min(rect.width, 380)) + 'px';
+ popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8)) + 'px';
+
+ if (spaceBelow < popupHeight + 12 && rect.top > popupHeight + 12) {
+ popup.style.top = (rect.top - popupHeight - 4) + 'px';
+ } else {
+ popup.style.top = (rect.bottom + 4) + 'px';
+ }
+ }
+
+ function applyTextareaAutocompleteSelection(selectedTerm) {
+ const textarea = activeAutocompleteTextarea;
+ if (!textarea || !selectedTerm) return;
+
+ const { val, tokenStart, leadingSpaces, after } = getAutocompleteTokenInfo(textarea);
+ const prefix = val.slice(0, tokenStart) + (tokenStart > 0 && !leadingSpaces ? ' ' : leadingSpaces);
+ const newValue = prefix + selectedTerm + after;
+ const newCursorPos = prefix.length + selectedTerm.length;
+
+ textarea.value = newValue;
+ textarea.focus();
+ if (typeof textarea.setSelectionRange === 'function') {
+ textarea.setSelectionRange(newCursorPos, newCursorPos);
+ }
+
+ const index = parseInt(textarea.dataset.index, 10);
+ const field = textarea.dataset.field;
+ if (!isNaN(index) && field && currentReport.positionen[index]) {
+ currentReport.positionen[index][field] = newValue;
+ autoResizeField(textarea);
+ const mirrorEl = document.querySelector(`[data-print-mirror="${index}-${field}"]`);
+ if (mirrorEl) mirrorEl.textContent = newValue.trim() || '-';
+ document.querySelectorAll(`.pos-input[data-index="${index}"][data-field="${field}"]`).forEach((inp) => {
+ if (inp !== textarea) {
+ inp.value = newValue;
+ autoResizeField(inp);
+ }
+ });
+ saveDraft();
+ }
+
+ closeTextareaAutocomplete();
+ }
+
+ function updateTextareaAutocomplete(textarea, showAllOnEmpty = false) {
+ const popup = document.getElementById('textarea-autocomplete-popup');
+ if (!popup || !textarea || textarea.tagName !== 'TEXTAREA') return;
+
+ const field = textarea.dataset.field;
+ if (field !== 'taetigkeit' && field !== 'material') {
+ closeTextareaAutocomplete();
+ return;
+ }
+
+ const sourceList = field === 'taetigkeit'
+ ? (savedTerms.taetigkeiten || [])
+ : (savedTerms.materialien || []);
+
+ const { query } = getAutocompleteTokenInfo(textarea);
+ const qLower = query.toLowerCase();
+
+ if (!qLower && !showAllOnEmpty) {
+ closeTextareaAutocomplete();
+ return;
+ }
+
+ const matches = sourceList.filter((item) => {
+ if (!item) return false;
+ if (!qLower) return true;
+ const itemLower = item.toLowerCase();
+ return itemLower.includes(qLower) && itemLower !== qLower;
+ }).slice(0, 10);
+
+ if (matches.length === 0) {
+ closeTextareaAutocomplete();
+ return;
+ }
+
+ activeAutocompleteTextarea = textarea;
+ activeAutocompleteMatches = matches;
+ activeAutocompleteIndex = -1;
+
+ popup.innerHTML = `
+ <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100 flex items-center justify-between">
+ <span>${field === 'taetigkeit' ? 'Vorschläge Tätigkeit' : 'Vorschläge Material'}</span>
+ <span>↵ Übernehmen</span>
+ </div>
+ ${matches.map((term, idx) => `
+ <button
+ type="button"
+ data-ac-idx="${idx}"
+ class="ac-option-btn w-full text-left px-3 py-2 text-xs sm:text-sm text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition-soft flex items-center justify-between gap-2"
+ >
+ <span class="truncate">${escapeHtml(term)}</span>
+ </button>
+ `).join('')}
+ `;
+
+ popup.classList.remove('hidden');
+ positionTextareaAutocomplete(textarea);
+ }
+
+ function highlightTextareaAutocompleteOption() {
+ const popup = document.getElementById('textarea-autocomplete-popup');
+ if (!popup) return;
+ popup.querySelectorAll('.ac-option-btn').forEach((btn, idx) => {
+ if (idx === activeAutocompleteIndex) {
+ btn.classList.add('bg-brand-50', 'text-brand-700', 'font-semibold');
+ btn.scrollIntoView({ block: 'nearest' });
+ } else {
+ btn.classList.remove('bg-brand-50', 'text-brand-700', 'font-semibold');
+ }
+ });
+ }
+
+ function bindTextareaAutocompleteEvents() {
+ const popup = document.getElementById('textarea-autocomplete-popup');
+ if (!popup) return;
+
+ const handleFieldFocusOrInput = (e, isFocus = false) => {
+ const ta = e.target;
+ if (!ta || ta.tagName !== 'TEXTAREA' || !ta.classList.contains('pos-input')) return;
+ if (ta.dataset.field === 'taetigkeit' || ta.dataset.field === 'material') {
+ updateTextareaAutocomplete(ta, isFocus);
+ } else {
+ closeTextareaAutocomplete();
+ }
+ };
+
+ elTableBody.addEventListener('focusin', (e) => handleFieldFocusOrInput(e, true));
+ elViewCardsWrapper.addEventListener('focusin', (e) => handleFieldFocusOrInput(e, true));
+ elTableBody.addEventListener('input', (e) => handleFieldFocusOrInput(e, false));
+ elViewCardsWrapper.addEventListener('input', (e) => handleFieldFocusOrInput(e, false));
+
+ const handleKeydown = (e) => {
+ if (!activeAutocompleteTextarea || popup.classList.contains('hidden')) return;
+ if (e.target !== activeAutocompleteTextarea) return;
+
+ if (e.key === 'ArrowDown') {
+ e.preventDefault();
+ activeAutocompleteIndex = (activeAutocompleteIndex + 1) % activeAutocompleteMatches.length;
+ highlightTextareaAutocompleteOption();
+ } else if (e.key === 'ArrowUp') {
+ e.preventDefault();
+ activeAutocompleteIndex = (activeAutocompleteIndex - 1 + activeAutocompleteMatches.length) % activeAutocompleteMatches.length;
+ highlightTextareaAutocompleteOption();
+ } else if (e.key === 'Enter' && activeAutocompleteIndex >= 0) {
+ e.preventDefault();
+ e.stopPropagation();
+ applyTextareaAutocompleteSelection(activeAutocompleteMatches[activeAutocompleteIndex]);
+ } else if (e.key === 'Escape') {
+ e.preventDefault();
+ e.stopPropagation();
+ closeTextareaAutocomplete();
+ }
+ };
+
+ elTableBody.addEventListener('keydown', handleKeydown);
+ elViewCardsWrapper.addEventListener('keydown', handleKeydown);
+
+ popup.addEventListener('mousedown', (e) => {
+ const btn = e.target.closest('.ac-option-btn');
+ if (!btn) return;
+ e.preventDefault();
+ const idx = parseInt(btn.dataset.acIdx, 10);
+ if (!isNaN(idx) && activeAutocompleteMatches[idx]) {
+ applyTextareaAutocompleteSelection(activeAutocompleteMatches[idx]);
+ }
+ });
+
+ document.addEventListener('click', (e) => {
+ if (popup.classList.contains('hidden')) return;
+ if (!popup.contains(e.target) && e.target !== activeAutocompleteTextarea) {
+ closeTextareaAutocomplete();
+ }
+ });
+
+ window.addEventListener('scroll', () => {
+ if (activeAutocompleteTextarea) positionTextareaAutocomplete(activeAutocompleteTextarea);
+ }, true);
+ window.addEventListener('resize', () => {
+ if (activeAutocompleteTextarea) positionTextareaAutocomplete(activeAutocompleteTextarea);
+ });
+ }
+
  function init() {
  loadAllStorage();
  renderQuickTaskChips();
@@ -6780,6 +7073,7 @@
  updateArchiveBadge();
  updateStorageQuotaUI();
  bindEvents();
+ bindTextareaAutocompleteEvents();
  refreshIcons();
  }
 

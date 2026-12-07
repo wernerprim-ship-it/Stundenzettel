@@ -6808,15 +6808,21 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  // WICHTIG: Trage hier deine eigenen Firebase-Projektdaten aus der Firebase Console ein
  // (Projekteinstellungen -> Meine Apps -> Web-App -> firebaseConfig)
- const firebaseConfig = {
- apiKey: "DEIN_API_KEY",
- authDomain: "DEIN_PROJEKT.firebaseapp.com",
- projectId: "DEIN_PROJEKT_ID",
- storageBucket: "DEIN_PROJEKT.appspot.com",
- messagingSenderId: "DEINE_SENDER_ID",
- appId: "DEINE_APP_ID"
- };
-
+ 
+ // Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBOTf-EZka6zlHxD0gvOu8xmozojQp_mQg",
+  authDomain: "stundenzettel-52c1c.firebaseapp.com",
+  projectId: "stundenzettel-52c1c",
+  storageBucket: "stundenzettel-52c1c.firebasestorage.app",
+  messagingSenderId: "666063602280",
+  appId: "1:666063602280:web:dbf5edffd55bb881a971dd",
+  measurementId: "G-WJJVDGH4LY"
+};
+ 
+ 
+ 
  // Mandanten-Schlüssel (damit alle Geräte der Schreinerei auf denselben Cloud-Bestand zugreifen)
  const TENANT_ID = "schreinerei_edwin_felten_v1";
 

@@ -656,7 +656,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  <textarea id="md-cust-address" rows="1" placeholder="Straße, Hausnummer, PLZ, Ort" class="auto-grow w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500"></textarea>
  </div>
  <div>
- <label class="block text-xs font-semibold text-slate-600 mb-1">Abweichender Stundensatz € netto (optional)</label>
+ <label class="block text-xs font-semibold text-slate-600 mb-1">Abweichender Gesellen-Stundensatz € netto (optional)</label>
  <input id="md-cust-rate" type="number" step="0.5" min="0" placeholder="Leer = Standard-Stundensatz" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  <div>
@@ -1421,6 +1421,11 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  <!-- Optionaler Abrechnungs- & Kalkulationsbereich (sichtbar wenn "Preise anzeigen" aktiv) -->
  <div id="billing-summary-panel" class="hidden pt-3.5 border-t border-slate-200 space-y-3">
+ <div id="custom-customer-rate-banner" class="hidden no-print px-3 py-2 rounded-xl bg-brand-50 border border-brand-200 text-xs text-brand-800 flex items-center justify-between gap-2">
+ <span id="custom-customer-rate-text" class="font-medium">Kunden-Sonderstundensatz aktiv</span>
+ <button id="btn-reset-customer-rate" type="button" class="text-[11px] font-semibold text-brand-700 hover:underline shrink-0">Standard-Satz nutzen</button>
+ </div>
+
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print">
  <div class="bg-white p-3 rounded-xl border border-slate-200">
  <div class="flex items-center justify-between mb-1">
@@ -1730,6 +1735,14 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  return QUALIFICATION_LEVELS.find((q) => q.key === qualKey) || QUALIFICATION_LEVELS[1];
  }
 
+ function hasCustomCustomerHourlyRate(report = currentReport) {
+ const defBill = masterData.billing || DEFAULT_BILLING_DATA;
+ const rates = defBill.rates || DEFAULT_BILLING_DATA.rates;
+ const fallbackGeselle = Number(rates.geselle ?? defBill.hourlyRate ?? 68);
+ const customRate = report?.billing?.hourlyRate;
+ return customRate !== undefined && customRate !== '' && !isNaN(Number(customRate)) && Number(customRate) !== fallbackGeselle;
+ }
+
  function getQualificationRate(qualKey, report = currentReport) {
  const defBill = masterData.billing || DEFAULT_BILLING_DATA;
  const rates = defBill.rates || DEFAULT_BILLING_DATA.rates;
@@ -1743,11 +1756,8 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  return Number(DEFAULT_BILLING_DATA.rates.pauschale ?? 25);
  }
 
- if (key === 'geselle') {
- const customRate = report?.billing?.hourlyRate;
- if (customRate !== undefined && customRate !== '' && !isNaN(Number(customRate)) && Number(customRate) !== fallbackGeselle) {
- return Number(customRate);
- }
+ if (key === 'geselle' && hasCustomCustomerHourlyRate(report)) {
+ return Number(report.billing.hourlyRate);
  }
 
  if (rates[key] !== undefined && rates[key] !== '' && !isNaN(Number(rates[key]))) {
@@ -1998,12 +2008,10 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  function extractCityFromAddress(rawAddress) {
  const txt = (rawAddress || '').trim();
  if (!txt) return '';
- // Suche nach deutscher PLZ + Ort (z. B. "54296 Trier-Kernscheid" oder "D - 54296 Trier")
  const plzMatch = txt.match(/(?:D\s*-\s*)?\d{5}\s+([^,\r\n]+)/i);
  if (plzMatch && plzMatch[1]) {
  return plzMatch[1].trim();
  }
- // Falls mehrere Zeilen/Kommas: letzte nicht-leere Zeile nehmen und führende PLZ entfernen
  const lines = txt.split(/[\r\n,]+/).map((s) => s.trim()).filter(Boolean);
  if (lines.length > 0) {
  const last = lines[lines.length - 1].replace(/^(?:D\s*-\s*)?\d{4,5}\s*/i, '').trim();
@@ -2368,7 +2376,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  if (!currentReport.billing) currentReport.billing = {};
  currentReport.billing.hourlyRate = Number(found.hourlyRate);
  renderBillingFields();
- updateTotals();
+ renderPositions();
  filledSomething = true;
  }
  if (filledSomething) {
@@ -2600,6 +2608,16 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  };
  }
 
+ const rateBanner = document.getElementById('custom-customer-rate-banner');
+ const rateBannerText = document.getElementById('custom-customer-rate-text');
+ if (rateBanner && rateBannerText) {
+ const isCustom = hasCustomCustomerHourlyRate(currentReport);
+ rateBanner.classList.toggle('hidden', !isCustom);
+ if (isCustom) {
+ rateBannerText.textContent = `Abweichender Kunden-Stundensatz für „Geselle“ aktiv: ${formatEuro(currentReport.billing.hourlyRate)} / Std. netto`;
+ }
+ }
+
  const travelInp = document.getElementById('input-bill-travel');
  const kmInp = document.getElementById('input-bill-km');
  const matInp = document.getElementById('input-bill-material-cost');
@@ -2625,7 +2643,6 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  ? `• ${formatEuro(bill.totalGross)}`
  : `(${formatted.decimal})`;
 
- // Preis-Anzeige aktualisieren
  const laborEl = document.getElementById('bill-labor-net-display');
  const extrasEl = document.getElementById('bill-extras-net-display');
  const vatLblEl = document.getElementById('bill-vat-label');
@@ -3046,14 +3063,14 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  return `${d}.${m}.${y} ${hh}:${mm}`;
  }
 
- function compressImageFile(file, maxWidth = 800, quality = 0.68, stampText = '') {
+ function compressImageFile(file, maxWidth = 640, quality = 0.60, stampText = '') {
  return new Promise((resolve, reject) => {
  const reader = new FileReader();
  reader.onload = (event) => {
  const img = new Image();
  img.onload = () => {
- let width = img.width || 800;
- let height = img.height || 600;
+ let width = img.width || 640;
+ let height = img.height || 480;
 
  if (width > maxWidth) {
  height = Math.round((height * maxWidth) / width);
@@ -3069,7 +3086,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  ctx.drawImage(img, 0, 0, width, height);
 
  if (stampText) {
- const fontSize = Math.max(12, Math.round(width * 0.022));
+ const fontSize = Math.max(11, Math.round(width * 0.022));
  ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
  const padX = Math.round(fontSize * 0.65);
  const padY = Math.round(fontSize * 0.4);
@@ -4213,6 +4230,10 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
  }
 
+ function clearPrintTimeMode() {
+ document.body.classList.remove('print-mode-duration', 'print-mode-none');
+ }
+
  function executePrintWithMode(timeMode = 'full') {
  closePrintExportModal();
  uiPrefs.printTimeMode = timeMode;
@@ -4374,6 +4395,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  new TableCell({
  width: { size: 38, type: WidthType.PERCENTAGE },
  margins: { bottom: 120 },
+ verticalAlign: VerticalAlign.BOTTOM,
  children: rightHeaderChildren
  })
  ]
@@ -4381,7 +4403,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  ]
  });
 
- // 2. Dokumenttitel & Belegnummer
+ // 2. Dokumenttitel & Beleg-Kopf
  const titleTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
  borders: noBorders,
@@ -4389,12 +4411,12 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  new TableRow({
  children: [
  new TableCell({
- width: { size: 68, type: WidthType.PERCENTAGE },
+ width: { size: 65, type: WidthType.PERCENTAGE },
  margins: { top: 140, bottom: 100 },
  children: [
  new Paragraph({
- spacing: { after: 20 },
- children: [new TextRun({ text: 'LEISTUNGSNACHWEIS', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
+ spacing: { after: 30 },
+ children: [new TextRun({ text: 'LEISTUNGSNACHWEIS', bold: true, size: 30, color: '0F172A', font: 'Calibri' })]
  }),
  new Paragraph({
  children: [new TextRun({ text: 'Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten und Materialverbrauch', size: 17, color: '64748B', font: 'Calibri' })]
@@ -4402,17 +4424,24 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  ]
  }),
  new TableCell({
- width: { size: 32, type: WidthType.PERCENTAGE },
+ width: { size: 35, type: WidthType.PERCENTAGE },
  margins: { top: 140, bottom: 100 },
+ verticalAlign: VerticalAlign.CENTER,
  children: [
  new Paragraph({
  alignment: AlignmentType.RIGHT,
- spacing: { after: 20 },
- children: [new TextRun({ text: `Datum: ${germanDate}`, bold: true, size: 21, color: '0F172A', font: 'Calibri' })]
+ spacing: { after: 30 },
+ children: [
+ new TextRun({ text: 'Datum: ', bold: true, size: 20, color: '334155', font: 'Calibri' }),
+ new TextRun({ text: germanDate, bold: true, size: 22, color: '0F172A', font: 'Calibri' })
+ ]
  }),
  new Paragraph({
  alignment: AlignmentType.RIGHT,
- children: [new TextRun({ text: `Beleg-Nr.: ${currentReport.id || '-'}`, bold: true, size: 19, color: '1D4ED8', font: 'Calibri' })]
+ children: [
+ new TextRun({ text: 'Beleg-Nr.: ', bold: true, size: 19, color: '334155', font: 'Calibri' }),
+ new TextRun({ text: currentReport.id || '-', bold: true, size: 20, color: '1D4ED8', font: 'Calibri' })
+ ]
  })
  ]
  })
@@ -4422,85 +4451,76 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  });
 
  // 3. Auftragsinformationen-Box
+ const makeMetaRow = (label1, val1, label2, val2) => {
+ const cells = [
+ new TableCell({
+ width: { size: 17, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: 'F1F5F9' },
+ margins: { top: 70, bottom: 70, left: 100, right: 100 },
+ children: makeTextLines(label1, { bold: true, size: 18, color: '334155' })
+ }),
+ new TableCell({
+ width: { size: label2 ? 33 : 83, type: WidthType.PERCENTAGE },
+ columnSpan: label2 ? 1 : 3,
+ margins: { top: 70, bottom: 70, left: 100, right: 100 },
+ children: makeTextLines(val1 || '-', { bold: label1 === 'Kunde:', size: 19, color: '0F172A' })
+ })
+ ];
+ if (label2) {
+ cells.push(
+ new TableCell({
+ width: { size: 17, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: 'F1F5F9' },
+ margins: { top: 70, bottom: 70, left: 100, right: 100 },
+ children: makeTextLines(label2, { bold: true, size: 18, color: '334155' })
+ }),
+ new TableCell({
+ width: { size: 33, type: WidthType.PERCENTAGE },
+ margins: { top: 70, bottom: 70, left: 100, right: 100 },
+ children: makeTextLines(val2 || '-', { size: 19, color: '0F172A' })
+ })
+ );
+ }
+ return new TableRow({ children: cells });
+ };
+
  const metaTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
  borders: tableBorders,
  rows: [
- new TableRow({
- children: [
- new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'F1F5F9', fill: 'F1F5F9' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Kunde / Auftraggeber:', { bold: true, size: 18, color: '334155' })
- }),
- new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines(currentReport.kunde || '-', { bold: true, size: 19 })
- })
- ]
- }),
- new TableRow({
- children: [
- new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'F1F5F9', fill: 'F1F5F9' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Projekt / Auftrags-Nr.:', { bold: true, size: 18, color: '334155' })
- }),
- new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines(currentReport.projekt || '-', { size: 19 })
- })
- ]
- }),
- new TableRow({
- children: [
- new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'F1F5F9', fill: 'F1F5F9' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Einsatzort / Adresse:', { bold: true, size: 18, color: '334155' })
- }),
- new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines(currentReport.adresse || '-', { size: 19 })
- })
- ]
- })
+ makeMetaRow('Kunde:', currentReport.kunde, 'Projekt:', currentReport.projekt),
+ makeMetaRow('Einsatzort:', currentReport.adresse, null, null)
  ]
  });
 
- // 4. Leistungspositionen-Tabelle
- const isDurationOnly = timeMode === 'duration_only';
- const isNoTimes = timeMode === 'none';
- const hasPrices = Boolean(uiPrefs.showPrices);
+ // 4. Leistungspositionen-Tabelle (wahlweise Vollständig, Nur Dauer oder Ohne Zeiten)
+ const showStartEnd = timeMode === 'full';
+ const showDuration = timeMode === 'full' || timeMode === 'duration_only';
 
- const headers = isNoTimes
- ? ['Pos.', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
- : isDurationOnly
- ? ['Pos.', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
- : ['Pos.', 'Start', 'Ende', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
+ const posColWidths = showStartEnd
+ ? [5, 7, 7, 9, 13, 28, 19, 12]
+ : showDuration
+ ? [5, 10, 14, 34, 23, 14]
+ : [6, 15, 39, 25, 15];
 
- const colWidths = isNoTimes
- ? (hasPrices ? [5, 17, 39, 25, 14] : [5, 12, 43, 26, 14])
- : isDurationOnly
- ? (hasPrices ? [5, 9, 16, 35, 22, 13] : [5, 9, 11, 39, 23, 13])
- : (hasPrices ? [4, 6.5, 6.5, 8, 15, 29, 19, 12] : [4.5, 6.5, 6.5, 8, 10.5, 32, 20, 12]);
+ const posHeaders = ['Pos.'];
+ if (showStartEnd) {
+ posHeaders.push('Start', 'Ende');
+ }
+ if (showDuration) {
+ posHeaders.push('Dauer');
+ }
+ posHeaders.push('Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges');
 
  const headerRow = new TableRow({
  tableHeader: true,
- children: headers.map((hText, idx) => new TableCell({
- width: { size: colWidths[idx], type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: '1E3A8A', fill: '1E3A8A' },
- margins: { top: 80, bottom: 80, left: 70, right: 70 },
- verticalAlign: VerticalAlign.CENTER,
+ children: posHeaders.map((hText, idx) => new TableCell({
+ width: { size: posColWidths[idx], type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: '1E3A8A' },
+ margins: { top: 80, bottom: 80, left: 80, right: 80 },
  children: [
  new Paragraph({
- alignment: (isNoTimes ? idx === 0 : isDurationOnly ? idx <= 1 : idx <= 3) ? AlignmentType.CENTER : AlignmentType.LEFT,
+ alignment: idx === 0 ? AlignmentType.CENTER : AlignmentType.LEFT,
  children: [new TextRun({ text: hText, bold: true, size: 17, color: 'FFFFFF', font: 'Calibri' })]
  })
  ]
@@ -4508,455 +4528,309 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  });
 
  let totalNetMins = 0;
- const posRows = (currentReport.positionen || []).map((pos, idx) => {
- const netMins = calculateNetMinutes(pos);
- const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale') ? pos.qualifikation : 'geselle';
- const isPauschale = qKey === 'pauschale';
- if (!isPauschale && netMins !== null && netMins > 0) totalNetMins += netMins;
- const dur = formatDuration(netMins);
+ const posRows = currentReport.positionen.map((pos, idx) => {
+ const net = calculateNetMinutes(pos);
+ if (pos.qualifikation !== 'pauschale' && net !== null && net > 0) totalNetMins += net;
+ const dur = formatDuration(net);
+ const qMeta = getQualificationMeta(pos.qualifikation || 'geselle');
+ const qRate = getQualificationRate(pos.qualifikation || 'geselle', currentReport);
+ const uSuffix = pos.qualifikation === 'pauschale' ? ' pauschal' : '/Std.';
+ const qualText = uiPrefs.showPrices ? `${qMeta.label}\n(${formatEuro(qRate)}${uSuffix})` : qMeta.label;
  const rowBg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
- const qualMeta = getQualificationMeta(qKey);
- const qualRate = getQualificationRate(qKey, currentReport);
- const uSuffix = isPauschale ? ' pauschal' : '/Std.';
- const qualText = uiPrefs.showPrices ? `${qualMeta.label} (${formatEuro(qualRate)}${uSuffix})` : qualMeta.label;
- const durText = isPauschale ? 'Pauschale' : dur.hhmm.replace(' Std.', '');
 
- const cellValues = isNoTimes
- ? [
- { text: String(idx + 1), align: AlignmentType.CENTER, bold: true },
- { text: qualText, align: AlignmentType.LEFT },
- { text: pos.taetigkeit || '-', align: AlignmentType.LEFT },
- { text: pos.material || '-', align: AlignmentType.LEFT },
- { text: pos.sonstiges || '-', align: AlignmentType.LEFT }
- ]
- : isDurationOnly
- ? [
- { text: String(idx + 1), align: AlignmentType.CENTER, bold: true },
- { text: durText, align: AlignmentType.CENTER, bold: true },
- { text: qualText, align: AlignmentType.LEFT },
- { text: pos.taetigkeit || '-', align: AlignmentType.LEFT },
- { text: pos.material || '-', align: AlignmentType.LEFT },
- { text: pos.sonstiges || '-', align: AlignmentType.LEFT }
- ]
- : [
- { text: String(idx + 1), align: AlignmentType.CENTER, bold: true },
- { text: pos.startzeit || '-', align: AlignmentType.CENTER },
- { text: pos.endezeit || '-', align: AlignmentType.CENTER },
- { text: durText, align: AlignmentType.CENTER, bold: true },
- { text: qualText, align: AlignmentType.LEFT },
- { text: pos.taetigkeit || '-', align: AlignmentType.LEFT },
- { text: pos.material || '-', align: AlignmentType.LEFT },
- { text: pos.sonstiges || '-', align: AlignmentType.LEFT }
- ];
+ const rowValues = [String(idx + 1)];
+ if (showStartEnd) {
+ rowValues.push(pos.startzeit || '-', pos.endezeit || '-');
+ }
+ if (showDuration) {
+ const durStr = pos.qualifikation === 'pauschale'
+ ? 'Pauschale'
+ : (net !== null ? `${dur.hhmm.replace(' Std.', '')}\n(${dur.decimal})` : '-');
+ rowValues.push(durStr);
+ }
+ rowValues.push(qualText, pos.taetigkeit || '-', pos.material || '-', pos.sonstiges || '-');
 
  return new TableRow({
  cantSplit: true,
- children: cellValues.map((cv, cIdx) => new TableCell({
- width: { size: colWidths[cIdx], type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: rowBg, fill: rowBg },
- margins: { top: 65, bottom: 65, left: 70, right: 70 },
- verticalAlign: VerticalAlign.TOP,
- children: makeTextLines(cv.text, { alignment: cv.align, bold: cv.bold, size: 17 })
+ children: rowValues.map((val, cIdx) => new TableCell({
+ width: { size: posColWidths[cIdx], type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: rowBg },
+ margins: { top: 70, bottom: 70, left: 80, right: 80 },
+ children: makeTextLines(val, {
+ alignment: cIdx === 0 ? AlignmentType.CENTER : AlignmentType.LEFT,
+ bold: cIdx === 0 || (showDuration && ((showStartEnd && cIdx === 3) || (!showStartEnd && cIdx === 1))),
+ size: 18,
+ color: '0F172A'
+ })
  }))
  });
  });
 
  const totalDur = formatDuration(totalNetMins);
- const sumRowCells = isNoTimes
- ? [
- new TableCell({
- columnSpan: 5,
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 80, right: 80 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Anzahl Positionen: ${(currentReport.positionen || []).length}`, bold: true, size: 18, color: '1E3A8A', font: 'Calibri' })] })]
- })
- ]
- : isDurationOnly
- ? [
- new TableCell({
- columnSpan: 1,
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 80, right: 80 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'Gesamt:', bold: true, size: 18, color: '1E3A8A', font: 'Calibri' })] })]
- }),
- new TableCell({
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
- children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: totalDur.hhmm.replace(' Std.', ''), bold: true, size: 18, color: '1E3A8A', font: 'Calibri' })] })]
- }),
- new TableCell({
- columnSpan: 4,
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 80, right: 80 },
- children: [new Paragraph({ children: [new TextRun({ text: `(${totalDur.decimal})`, bold: true, size: 18, color: '1D4ED8', font: 'Calibri' })] })]
- })
- ]
- : [
- new TableCell({
- columnSpan: 3,
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 80, right: 80 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'Gesamt-Arbeitszeit:', bold: true, size: 18, color: '1E3A8A', font: 'Calibri' })] })]
- }),
- new TableCell({
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
- children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: totalDur.hhmm.replace(' Std.', ''), bold: true, size: 18, color: '1E3A8A', font: 'Calibri' })] })]
- }),
- new TableCell({
- columnSpan: 4,
- shading: { type: ShadingType.SOLID, color: 'EFF6FF', fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 80, right: 80 },
- children: [new Paragraph({ children: [new TextRun({ text: `(${totalDur.decimal})`, bold: true, size: 18, color: '1D4ED8', font: 'Calibri' })] })]
- })
- ];
-
- const sumRow = new TableRow({
- cantSplit: true,
- children: sumRowCells
- });
-
- const positionsTable = new Table({
- width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
- rows: [headerRow, ...posRows, sumRow]
- });
-
- // 4b. Optionale Abrechnungs- & Kostenübersicht für Word
- const billingChildren = [];
- if (uiPrefs.showPrices) {
- const bill = getReportBillingTotals(currentReport);
- const billRows = [];
-
- Object.values(bill.byQualification).forEach((qEntry) => {
- if (qEntry.isFlat) {
- if (qEntry.count <= 0) return;
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: `Pauschale (${qEntry.count}× à ${formatEuro(qEntry.rate)})`, size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(qEntry.laborNet), size: 18, font: 'Calibri' })] })]
- })
- ]
- })
- );
- return;
- }
- if (qEntry.minutes <= 0) return;
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: `Arbeitszeit ${qEntry.label} (${qEntry.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(qEntry.rate)}/Std.)`, size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(qEntry.laborNet), size: 18, font: 'Calibri' })] })]
- })
- ]
- })
- );
- });
-
- if (billRows.length === 0) {
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: 'Arbeitszeit (0,00 h)', size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(0), size: 18, font: 'Calibri' })] })]
- })
- ]
- })
- );
- }
-
- if (bill.travelCost > 0) {
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: 'Anfahrtspauschale / Fahrtkosten', size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(bill.travelCost), size: 18, font: 'Calibri' })] })]
- })
- ]
- })
- );
- }
-
- if (bill.materialCost > 0) {
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: 'Materialpauschale / Materialkosten', size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(bill.materialCost), size: 18, font: 'Calibri' })] })]
- })
- ]
- })
- );
- }
-
- billRows.push(
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'F8FAFC', fill: 'F8FAFC' },
- margins: { top: 60, bottom: 60, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: 'Zwischensumme Netto', bold: true, size: 18, font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'F8FAFC', fill: 'F8FAFC' },
- margins: { top: 60, bottom: 60, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(bill.totalNet), bold: true, size: 18, font: 'Calibri' })] })]
- })
- ]
- }),
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: `zzgl. ${bill.vatRate} % Umsatzsteuer (MwSt.)`, size: 18, color: '475569', font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- margins: { top: 55, bottom: 55, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(bill.vatAmount), size: 18, color: '475569', font: 'Calibri' })] })]
- })
- ]
- }),
- new TableRow({
- children: [
- new TableCell({
- width: { size: 72, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'ECFDF5', fill: 'ECFDF5' },
- margins: { top: 75, bottom: 75, left: 90, right: 90 },
- children: [new Paragraph({ children: [new TextRun({ text: 'Gesamtbetrag (inkl. MwSt.)', bold: true, size: 20, color: '065F46', font: 'Calibri' })] })]
- }),
- new TableCell({
- width: { size: 28, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.SOLID, color: 'ECFDF5', fill: 'ECFDF5' },
- margins: { top: 75, bottom: 75, left: 90, right: 90 },
- children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: formatEuro(bill.totalGross), bold: true, size: 20, color: '065F46', font: 'Calibri' })] })]
- })
- ]
- })
- );
-
- billingChildren.push(
- new Paragraph({
- spacing: { before: 160, after: 60 },
- children: [new TextRun({ text: 'Kostenaufstellung (Netto / Brutto)', bold: true, size: 20, color: '0F172A', font: 'Calibri' })]
- }),
- new Table({
- width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
- rows: billRows
- })
- );
- }
-
- // 5. Leistungsbestätigung & Unterschriften
- const sigContractorChildren = [
- new Paragraph({
- spacing: { after: 40 },
- children: [new TextRun({ text: sigs.contractorPlaceDate || buildDefaultSignaturePlaceDate('contractor', currentReport), bold: true, size: 17, color: '1E293B', font: 'Calibri' })]
- })
- ];
- if (hasContractorSig) {
- sigContractorChildren.push(new Paragraph({
- spacing: { before: 40, after: 40 },
- children: [
- new ImageRun({
- data: dataUrlToUint8Array(sigs.contractor),
- transformation: { width: 175, height: 56 }
- })
- ]
- }));
- } else {
- sigContractorChildren.push(new Paragraph({ spacing: { before: 320, after: 80 }, children: [] }));
- }
- sigContractorChildren.push(new Paragraph({
- border: { top: { style: BorderStyle.SINGLE, size: 6, color: '64748B' } },
- spacing: { before: 40 },
- children: [new TextRun({ text: `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`, size: 16, color: '334155', font: 'Calibri' })]
- }));
-
- const sigCustomerChildren = [
- new Paragraph({
- spacing: { after: 40 },
- children: [new TextRun({ text: sigs.customerPlaceDate || buildDefaultSignaturePlaceDate('customer', currentReport), bold: true, size: 17, color: '1E293B', font: 'Calibri' })]
- })
- ];
- if (hasCustomerSig) {
- sigCustomerChildren.push(new Paragraph({
- spacing: { before: 40, after: 40 },
- children: [
- new ImageRun({
- data: dataUrlToUint8Array(sigs.customer),
- transformation: { width: 175, height: 56 }
- })
- ]
- }));
- } else {
- sigCustomerChildren.push(new Paragraph({ spacing: { before: 320, after: 80 }, children: [] }));
- }
- sigCustomerChildren.push(new Paragraph({
- border: { top: { style: BorderStyle.SINGLE, size: 6, color: '64748B' } },
- spacing: { before: 40 },
- children: [new TextRun({ text: 'Ort, Datum / Unterschrift Auftraggeber (Kunde)', size: 16, color: '334155', font: 'Calibri' })]
- }));
-
- const signaturesTable = new Table({
- width: { size: 100, type: WidthType.PERCENTAGE },
- borders: noBorders,
- rows: [
- new TableRow({
- cantSplit: true,
- children: [
- new TableCell({
- width: { size: 47, type: WidthType.PERCENTAGE },
- margins: { top: 80, right: 140 },
- children: sigContractorChildren
- }),
- new TableCell({
- width: { size: 6, type: WidthType.PERCENTAGE },
- children: [new Paragraph({ children: [] })]
- }),
- new TableCell({
- width: { size: 47, type: WidthType.PERCENTAGE },
- margins: { top: 80, left: 140 },
- children: sigCustomerChildren
- })
- ]
- })
- ]
- });
-
  const docChildren = [
  letterheadTable,
  titleTable,
  metaTable,
- new Paragraph({ spacing: { before: 140, after: 60 }, children: [new TextRun({ text: 'Ausgeführte Leistungen & Materialverbrauch', bold: true, size: 20, color: '0F172A', font: 'Calibri' })] }),
- positionsTable,
- ...billingChildren,
  new Paragraph({
- spacing: { before: 220, after: 100 },
- children: [new TextRun({ text: 'Leistungsbestätigung: Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.', size: 17, color: '334155', font: 'Calibri' })]
+ spacing: { before: 160, after: 80 },
+ children: [new TextRun({ text: 'Ausgeführte Leistungen & Materialverbrauch', bold: true, size: 22, color: '0F172A', font: 'Calibri' })]
  }),
- signaturesTable
+ new Table({
+ width: { size: 100, type: WidthType.PERCENTAGE },
+ borders: tableBorders,
+ rows: [headerRow, ...posRows]
+ })
  ];
 
- // 6. Optionale Anlage: Foto-Dokumentation (2er-Raster auf neuer Seite)
+ if (showDuration) {
+ docChildren.push(
+ new Paragraph({
+ alignment: AlignmentType.RIGHT,
+ spacing: { before: 100, after: 80 },
+ children: [
+ new TextRun({ text: 'Gesamt-Arbeitszeit: ', bold: true, size: 20, color: '334155', font: 'Calibri' }),
+ new TextRun({ text: `${totalDur.hhmm} (${totalDur.decimal})`, bold: true, size: 22, color: '1D4ED8', font: 'Calibri' })
+ ]
+ })
+ );
+ } else {
+ docChildren.push(
+ new Paragraph({
+ spacing: { before: 80, after: 40 },
+ children: []
+ })
+ );
+ }
+
+ // 5. Optionaler Abrechnungsblock (falls Preise aktiv)
+ if (uiPrefs.showPrices) {
+ const bill = getReportBillingTotals(currentReport);
+ const billingLines = [];
+ Object.values(bill.byQualification).forEach((q) => {
+ if (q.isFlat && q.count > 0) {
+ billingLines.push(`${q.label}: ${q.count}× ${formatEuro(q.rate)} pauschal = ${formatEuro(q.laborNet)}`);
+ } else if (!q.isFlat && q.minutes > 0) {
+ billingLines.push(`${q.label}: ${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std. = ${formatEuro(q.laborNet)}`);
+ }
+ });
+ if (bill.travelCost > 0) billingLines.push(`Anfahrt: ${formatEuro(bill.travelCost)}`);
+ if (bill.materialCost > 0) billingLines.push(`Materialpauschale / -kosten: ${formatEuro(bill.materialCost)}`);
+ billingLines.push(`Summe Netto: ${formatEuro(bill.totalNet)}`);
+ if (bill.vatRate > 0) {
+ billingLines.push(`zzgl. ${bill.vatRate} % MwSt.: ${formatEuro(bill.vatAmount)}`);
+ }
+ billingLines.push(`Gesamtbetrag (${bill.vatRate > 0 ? 'inkl. MwSt.' : 'netto'}): ${formatEuro(bill.totalGross)}`);
+
+ const billTable = new Table({
+ width: { size: 100, type: WidthType.PERCENTAGE },
+ borders: tableBorders,
+ rows: [
+ new TableRow({
+ children: [
+ new TableCell({
+ shading: { type: ShadingType.CLEAR, fill: 'ECFDF5' },
+ margins: { top: 90, bottom: 90, left: 120, right: 120 },
+ children: billingLines.map((line, idx) => new Paragraph({
+ alignment: idx >= billingLines.length - 3 ? AlignmentType.RIGHT : AlignmentType.LEFT,
+ spacing: { after: idx < billingLines.length - 1 ? 30 : 0 },
+ children: [
+ new TextRun({
+ text: line,
+ bold: idx === billingLines.length - 1 || idx === billingLines.length - 3,
+ size: idx === billingLines.length - 1 ? 21 : 18,
+ color: idx === billingLines.length - 1 ? '065F46' : '0F172A',
+ font: 'Calibri'
+ })
+ ]
+ }))
+ })
+ ]
+ })
+ ]
+ });
+ docChildren.push(billTable);
+ }
+
+ // 6. Leistungsbestätigung & Unterschriften
+ docChildren.push(
+ new Paragraph({
+ spacing: { before: 180, after: 100 },
+ children: [
+ new TextRun({
+ text: 'Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.',
+ italics: true,
+ size: 18,
+ color: '334155',
+ font: 'Calibri'
+ })
+ ]
+ })
+ );
+
+ const buildSigCell = (placeDateText, sigDataUrl, hasSig, footerLabel) => {
+ const cellParas = [
+ new Paragraph({
+ spacing: { after: 60 },
+ children: [new TextRun({ text: placeDateText || ' ', bold: true, size: 18, color: '1E293B', font: 'Calibri' })]
+ })
+ ];
+
+ if (hasSig) {
+ try {
+ cellParas.push(new Paragraph({
+ spacing: { after: 40 },
+ children: [
+ new ImageRun({
+ data: dataUrlToUint8Array(sigDataUrl),
+ transformation: { width: 175, height: 52 }
+ })
+ ]
+ }));
+ } catch (e) {
+ cellParas.push(new Paragraph({ spacing: { before: 320, after: 40 }, children: [] }));
+ }
+ } else {
+ cellParas.push(new Paragraph({ spacing: { before: 360, after: 40 }, children: [] }));
+ }
+
+ cellParas.push(new Paragraph({
+ border: { top: { style: BorderStyle.SINGLE, size: 6, color: '475569' } },
+ spacing: { before: 40 },
+ children: [new TextRun({ text: footerLabel, size: 17, color: '334155', font: 'Calibri' })]
+ }));
+
+ return new TableCell({
+ width: { size: 48, type: WidthType.PERCENTAGE },
+ margins: { top: 80, bottom: 80, left: 100, right: 100 },
+ children: cellParas
+ });
+ };
+
+ const sigTable = new Table({
+ width: { size: 100, type: WidthType.PERCENTAGE },
+ borders: {
+ top: cellBorder,
+ bottom: cellBorder,
+ left: cellBorder,
+ right: cellBorder,
+ insideHorizontal: noBorders.insideHorizontal,
+ insideVertical: cellBorder
+ },
+ rows: [
+ new TableRow({
+ cantSplit: true,
+ children: [
+ buildSigCell(
+ sigs.contractorPlaceDate || '',
+ sigs.contractor,
+ hasContractorSig,
+ `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`
+ ),
+ buildSigCell(
+ sigs.customerPlaceDate || '',
+ sigs.customer,
+ hasCustomerSig,
+ 'Ort, Datum / Unterschrift Auftraggeber (Kunde)'
+ )
+ ]
+ })
+ ]
+ });
+ docChildren.push(sigTable);
+
+ // 7. Optionale Anlage: Foto-Dokumentation (auf neuer Seite im 2er-Raster)
  if (photos.length > 0) {
  docChildren.push(
- new Paragraph({ children: [new PageBreak()] }),
  new Paragraph({
- spacing: { after: 40 },
- children: [new TextRun({ text: 'ANLAGE: FOTO-DOKUMENTATION', bold: true, size: 24, color: '0F172A', font: 'Calibri' })]
+ children: [new PageBreak()]
  }),
  new Paragraph({
- spacing: { after: 160 },
- children: [new TextRun({ text: `Zum Leistungsnachweis ${currentReport.id || '-'} vom ${germanDate}${currentReport.kunde ? ` • Kunde: ${currentReport.kunde}` : ''}`, size: 18, color: '475569', font: 'Calibri' })]
+ spacing: { after: 40 },
+ children: [new TextRun({ text: 'Anlage: Foto-Dokumentation', bold: true, size: 26, color: '0F172A', font: 'Calibri' })]
+ }),
+ new Paragraph({
+ spacing: { after: 140 },
+ children: [new TextRun({ text: `Leistungsnachweis ${currentReport.id || '-'} vom ${germanDate} • ${currentReport.kunde || ''}`, size: 18, color: '64748B', font: 'Calibri' })]
  })
  );
 
  const photoRows = [];
  for (let i = 0; i < photos.length; i += 2) {
+ const pair = [photos[i], photos[i + 1] || null];
  const rowCells = [];
+
  for (let j = 0; j < 2; j++) {
- const pIdx = i + j;
- const photo = photos[pIdx];
- if (photo && photo.dataUrl && photo.dataUrl.includes(',')) {
- const dims = await getImageDimensionsFromDataUrl(photo.dataUrl);
- const targetW = 245;
- const targetH = Math.min(210, Math.max(120, Math.round((dims.height || 600) * (targetW / (dims.width || 800)))));
- const tagStr = photo.tag ? ` [${photo.tag.toUpperCase()}]` : '';
- const metaStr = [photo.timestamp, photo.gpsText ? `GPS: ${photo.gpsText}` : ''].filter(Boolean).join(' • ');
-
- const cellParagraphs = [
- new Paragraph({
- spacing: { after: 60 },
- children: [
- new ImageRun({
- data: dataUrlToUint8Array(photo.dataUrl),
- transformation: { width: targetW, height: targetH }
- })
- ]
- }),
- new Paragraph({
- spacing: { after: 20 },
- children: [
- new TextRun({ text: `Foto ${pIdx + 1}${tagStr}`, bold: true, size: 17, color: '1E3A8A', font: 'Calibri' }),
- ...(metaStr ? [new TextRun({ text: ` (${metaStr})`, size: 15, color: '64748B', font: 'Calibri' })] : [])
- ]
- }),
- ...makeTextLines(photo.caption || 'Ohne Beschreibung', { size: 17, color: '1E293B' })
- ];
-
- rowCells.push(new TableCell({
- width: { size: 50, type: WidthType.PERCENTAGE },
- margins: { top: 100, bottom: 100, left: 100, right: 100 },
- children: cellParagraphs
- }));
- } else {
+ const pItem = pair[j];
+ if (!pItem) {
  rowCells.push(new TableCell({
  width: { size: 50, type: WidthType.PERCENTAGE },
  borders: noBorders,
  children: [new Paragraph({ children: [] })]
  }));
- }
- }
- photoRows.push(new TableRow({ cantSplit: true, children: rowCells }));
+ continue;
  }
 
- docChildren.push(new Table({
- width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
- rows: photoRows
+ const photoNum = i + j + 1;
+ const tagLabel = pItem.tag ? ` [${pItem.tag.toUpperCase()}]` : '';
+ const metaParts = [];
+ if (pItem.timestamp) metaParts.push(pItem.timestamp);
+ if (pItem.gpsText) metaParts.push(`GPS: ${pItem.gpsText}`);
+
+ const pCellChildren = [
+ new Paragraph({
+ spacing: { after: 60 },
+ children: [
+ new TextRun({ text: `Foto ${photoNum}${tagLabel}`, bold: true, size: 19, color: '1E3A8A', font: 'Calibri' }),
+ ...(metaParts.length > 0 ? [new TextRun({ text: `  (${metaParts.join(' • ')})`, size: 16, color: '64748B', font: 'Calibri' })] : [])
+ ]
+ })
+ ];
+
+ if (pItem.dataUrl && pItem.dataUrl.includes(',')) {
+ try {
+ const dims = await getImageDimensionsFromDataUrl(pItem.dataUrl);
+ const targetW = 245;
+ const targetH = Math.min(210, Math.max(120, Math.round(targetW * ((dims.height || 3) / (dims.width || 4)))));
+ pCellChildren.push(new Paragraph({
+ alignment: AlignmentType.CENTER,
+ spacing: { after: 60 },
+ children: [
+ new ImageRun({
+ data: dataUrlToUint8Array(pItem.dataUrl),
+ transformation: { width: targetW, height: targetH }
+ })
+ ]
+ }));
+ } catch (e) {}
+ }
+
+ pCellChildren.push(...makeTextLines(pItem.caption || 'Ohne Beschreibung', { size: 18, color: '1E293B' }));
+
+ rowCells.push(new TableCell({
+ width: { size: 50, type: WidthType.PERCENTAGE },
+ margins: { top: 100, bottom: 100, left: 100, right: 100 },
+ children: pCellChildren
  }));
  }
 
+ photoRows.push(new TableRow({ cantSplit: true, children: rowCells }));
+ }
+
+ docChildren.push(
+ new Table({
+ width: { size: 100, type: WidthType.PERCENTAGE },
+ borders: tableBorders,
+ rows: photoRows
+ })
+ );
+ }
+
  const doc = new Document({
- creator: comp.name || DEFAULT_COMPANY_DATA.name,
- title: `Leistungsnachweis ${currentReport.id || ''}`,
- description: `Leistungsnachweis vom ${germanDate}`,
  sections: [
  {
  properties: {
  page: {
- margin: { top: 850, right: 850, bottom: 850, left: 850 }
+ margin: { top: 720, right: 720, bottom: 720, left: 720 }
  }
  },
  children: docChildren
@@ -4965,20 +4839,25 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  });
 
  const blob = await Packer.toBlob(doc);
- const safeCustomer = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
- const modeSuffix = timeMode === 'none'
- ? '_Taetigkeitsnachweis'
- : timeMode === 'duration_only'
+ const safeKunde = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
+ const safeId = (currentReport.id || 'Beleg').replace(/[^a-zA-Z0-9_-]/g, '_');
+ const modeSuffix = timeMode === 'duration_only'
  ? '_nur_Dauer'
+ : timeMode === 'none'
+ ? '_ohne_Zeiten'
  : '';
- const filename = `Leistungsnachweis_${currentReport.id}_${safeCustomer}_${currentReport.datum}${modeSuffix}.docx`;
+ const filename = `Leistungsnachweis_${safeId}_${safeKunde}_${currentReport.datum}${modeSuffix}.docx`;
  return { blob, filename };
  }
 
  function openWordExportModal() {
+ if (!currentReport.positionen || currentReport.positionen.length === 0) {
+ showToast('Keine Leistungspositionen vorhanden – bitte zuerst mindestens eine Position eintragen.', 'warning');
+ return;
+ }
  const modal = document.getElementById('word-export-modal');
  if (!modal) {
- exportToWord(uiPrefs.wordTimeMode || 'full');
+ exportWordWithMode('full');
  return;
  }
  modal.classList.remove('hidden');
@@ -4993,14 +4872,16 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  modal.classList.remove('flex');
  }
 
- async function exportToWord(timeMode = uiPrefs.wordTimeMode || 'full') {
+ async function exportWordWithMode(timeMode = 'full') {
+ closeWordExportModal();
+ uiPrefs.wordTimeMode = timeMode;
+ savePrefs();
+
  if (typeof window.docx === 'undefined') {
  showToast('Word-Bibliothek wird noch geladen – bitte kurz warten.', 'warning');
  return;
  }
- closeWordExportModal();
- uiPrefs.wordTimeMode = timeMode;
- savePrefs();
+
  showToast('Word-Dokument (.docx) wird erstellt...', 'info');
  try {
  const result = await createWordBufferAndFilename(timeMode);
@@ -5012,341 +4893,426 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  document.body.appendChild(a);
  a.click();
  document.body.removeChild(a);
- setTimeout(() => URL.revokeObjectURL(url), 1200);
+ setTimeout(() => URL.revokeObjectURL(url), 1500);
  showToast(`Word-Datei „${result.filename}“ heruntergeladen.`, 'success');
  } catch (err) {
  showToast('Fehler beim Erstellen der Word-Datei.', 'error');
  }
  }
 
+ async function exportWord() {
+ openWordExportModal();
+ }
+
  // =========================================================================
- // ECHTER EXCEL-EXPORT (.XLSX) INKL. EINGEBETTETER FOTOS
+ // ECHTER EXCEL-EXPORT (.XLSX) INKL. EINGEBETTETER FOTOS & KALKULATION
  // =========================================================================
  async function createExcelBufferAndFilename() {
  if (typeof ExcelJS === 'undefined') return null;
 
  const workbook = new ExcelJS.Workbook();
- workbook.creator = (masterData.company?.name || DEFAULT_COMPANY_DATA.name);
+ workbook.creator = 'Leistungsnachweis & Stundenzettel Pro';
  workbook.created = new Date();
 
  const sheet = workbook.addWorksheet('Leistungsnachweis', {
- pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
- });
-
- sheet.columns = [
- { width: 8 },
- { width: 13 },
- { width: 13 },
- { width: 15 },
- { width: 15 },
- { width: 22 },
- { width: 38 },
- { width: 28 },
- { width: 24 }
- ];
-
- const germanDate = formatDateGerman(currentReport.datum);
-
- const comp = masterData.company || DEFAULT_COMPANY_DATA;
- const titleRow = sheet.addRow([`${comp.name || DEFAULT_COMPANY_DATA.name} – LEISTUNGSNACHWEIS`]);
- titleRow.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
- sheet.mergeCells('A1:I1');
-
- const compLine = [comp.street, comp.city, comp.phone ? `Tel.: ${comp.phone}` : '', comp.mobile ? `Mobil: ${comp.mobile}` : '', comp.email].filter(Boolean).join(' • ');
- const compSubRow = sheet.addRow([compLine]);
- compSubRow.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
- sheet.mergeCells('A2:I2');
- sheet.addRow([]);
-
- const metaRows = [
- ['Beleg-Nr.:', currentReport.id, '', 'Datum:', germanDate],
- ['Kunde / Auftraggeber:', currentReport.kunde || '-', '', 'Projekt / Auftrags-Nr.:', currentReport.projekt || '-'],
- ['Einsatzort / Adresse:', currentReport.adresse || '-']
- ];
-
- metaRows.forEach((mData) => {
- const r = sheet.addRow(mData);
- r.font = { name: 'Calibri', size: 11 };
- r.getCell(1).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF334155' } };
- if (r.getCell(4).value) {
- r.getCell(4).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF334155' } };
+ pageSetup: {
+ paperSize: 9,
+ orientation: 'portrait',
+ fitToPage: true,
+ fitToWidth: 1,
+ fitToHeight: 0,
+ margins: {
+ left: 0.4,
+ right: 0.4,
+ top: 0.5,
+ bottom: 0.5,
+ header: 0.2,
+ footer: 0.2
+ }
  }
  });
- sheet.mergeCells('B6:I6');
- sheet.addRow([]);
 
- const headerRow = sheet.addRow([
- 'Pos.',
- 'Startzeit',
- 'Endezeit',
- 'Dauer (HH:MM)',
- 'Dauer (Dez. h)',
- 'Qualifikation',
- 'Tätigkeit',
- 'Material',
- 'Sonstiges'
- ]);
+ const germanDate = formatDateGerman(currentReport.datum);
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
 
- headerRow.height = 24;
- headerRow.eachCell((cell) => {
- cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
- cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
- cell.border = {
+ sheet.columns = [
+ { key: 'pos', width: 7 },
+ { key: 'start', width: 11 },
+ { key: 'ende', width: 11 },
+ { key: 'dauer', width: 13 },
+ { key: 'qual', width: 19 },
+ { key: 'taetigkeit', width: 34 },
+ { key: 'material', width: 25 },
+ { key: 'sonstiges', width: 18 }
+ ];
+
+ const thinBorder = {
  top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
  left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
  bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
  right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+ };
+
+ // Briefkopf im Excel-Kopf
+ const comp = masterData.company || DEFAULT_COMPANY_DATA;
+ sheet.mergeCells('A1:E1');
+ const compTitleCell = sheet.getCell('A1');
+ compTitleCell.value = comp.name || DEFAULT_COMPANY_DATA.name;
+ compTitleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF1D4ED8' } };
+
+ sheet.mergeCells('F1:H1');
+ const compContactCell = sheet.getCell('F1');
+ compContactCell.value = [comp.phone ? `Tel.: ${comp.phone}` : '', comp.mobile ? `Mobil: ${comp.mobile}` : ''].filter(Boolean).join(' • ');
+ compContactCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
+ compContactCell.alignment = { horizontal: 'right', vertical: 'middle' };
+
+ sheet.mergeCells('A2:E2');
+ const compAddrCell = sheet.getCell('A2');
+ compAddrCell.value = [comp.street, comp.city, comp.extra].filter(Boolean).join(' • ');
+ compAddrCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
+
+ sheet.mergeCells('F2:H2');
+ const compMailCell = sheet.getCell('F2');
+ compMailCell.value = comp.email ? `E-Mail: ${comp.email}` : '';
+ compMailCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
+ compMailCell.alignment = { horizontal: 'right', vertical: 'middle' };
+
+ sheet.getRow(1).height = 20;
+ sheet.getRow(2).height = 17;
+
+ sheet.mergeCells('A3:E3');
+ const titleCell = sheet.getCell('A3');
+ titleCell.value = 'LEISTUNGSNACHWEIS & STUNDENZETTEL';
+ titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+ titleCell.alignment = { vertical: 'middle' };
+
+ sheet.mergeCells('F3:H3');
+ const docMetaCell = sheet.getCell('F3');
+ docMetaCell.value = `Beleg-Nr.: ${currentReport.id}  |  Datum: ${germanDate}`;
+ docMetaCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF334155' } };
+ docMetaCell.alignment = { horizontal: 'right', vertical: 'middle' };
+ sheet.getRow(3).height = 24;
+
+ const addMetaRow = (rowIdx, label1, val1, label2, val2) => {
+ const row = sheet.getRow(rowIdx);
+ row.height = 20;
+ row.getCell(1).value = label1;
+ row.getCell(1).font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+ sheet.mergeCells(rowIdx, 2, rowIdx, 4);
+ row.getCell(2).value = val1 || '-';
+ row.getCell(2).font = { size: 10, bold: rowIdx === 5 };
+
+ row.getCell(5).value = label2;
+ row.getCell(5).font = { bold: true, size: 10, color: { argb: 'FF334155' } };
+ sheet.mergeCells(rowIdx, 6, rowIdx, 8);
+ row.getCell(6).value = val2 || '-';
+ row.getCell(6).font = { size: 10 };
+
+ for (let c = 1; c <= 8; c++) {
+ const cell = row.getCell(c);
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+ cell.border = thinBorder;
+ cell.alignment = { vertical: 'middle', wrapText: true };
+ }
+ };
+
+ addMetaRow(5, 'Kunde:', currentReport.kunde, 'Projekt:', currentReport.projekt);
+ addMetaRow(6, 'Einsatzort:', currentReport.adresse, 'Fotos:', photos.length > 0 ? `${photos.length} Foto(s) angehängt` : 'Keine');
+
+ const headerRowIdx = 8;
+ const headerRow = sheet.getRow(headerRowIdx);
+ headerRow.height = 24;
+ const headers = ['Pos.', 'Startzeit', 'Endezeit', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
+ headers.forEach((h, i) => {
+ const cell = headerRow.getCell(i + 1);
+ cell.value = h;
+ cell.font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } };
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+ cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'center' : 'left' };
+ cell.border = {
+ top: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+ left: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+ bottom: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+ right: { style: 'thin', color: { argb: 'FF1E3A8A' } }
  };
  });
 
+ let currentRowIdx = headerRowIdx + 1;
  let totalNetMins = 0;
 
  currentReport.positionen.forEach((pos, idx) => {
- const netMins = calculateNetMinutes(pos);
- const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale') ? pos.qualifikation : 'geselle';
- const isPauschale = qKey === 'pauschale';
- if (!isPauschale && netMins !== null && netMins > 0) totalNetMins += netMins;
- const dur = formatDuration(netMins);
- const decHours = (!isPauschale && netMins !== null) ? Number((netMins / 60).toFixed(2)) : 0;
- const qualMeta = getQualificationMeta(qKey);
- const qualRate = getQualificationRate(qKey, currentReport);
- const uSuffix = isPauschale ? ' pauschal' : '/Std.';
- const qualLabel = uiPrefs.showPrices ? `${qualMeta.label} (${formatEuro(qualRate)}${uSuffix})` : qualMeta.label;
+ const net = calculateNetMinutes(pos);
+ if (pos.qualifikation !== 'pauschale' && net !== null && net > 0) totalNetMins += net;
+ const dur = formatDuration(net);
+ const qMeta = getQualificationMeta(pos.qualifikation || 'geselle');
+ const qRate = getQualificationRate(pos.qualifikation || 'geselle', currentReport);
+ const uSuffix = pos.qualifikation === 'pauschale' ? ' pauschal' : '/Std.';
+ const qualDisplay = uiPrefs.showPrices ? `${qMeta.label} (${formatEuro(qRate)}${uSuffix})` : qMeta.label;
+ const durDisplay = pos.qualifikation === 'pauschale'
+ ? 'Pauschale'
+ : (net !== null ? `${dur.hhmm.replace(' Std.', '')} (${dur.decimal})` : '-');
 
- const r = sheet.addRow([
+ const row = sheet.getRow(currentRowIdx);
+ row.values = [
  idx + 1,
- isPauschale ? '-' : (pos.startzeit || ''),
- isPauschale ? '-' : (pos.endezeit || ''),
- isPauschale ? 'Pauschale' : dur.hhmm.replace(' Std.', ''),
- isPauschale ? '-' : decHours,
- qualLabel,
+ pos.startzeit || '',
+ pos.endezeit || '',
+ durDisplay,
+ qualDisplay,
  pos.taetigkeit || '',
  pos.material || '',
  pos.sonstiges || ''
- ]);
+ ];
 
  const maxLines = Math.max(
  1,
+ Math.ceil((pos.taetigkeit || '').length / 36),
+ Math.ceil((pos.material || '').length / 26),
  (pos.taetigkeit || '').split('\n').length,
- (pos.material || '').split('\n').length,
- (pos.sonstiges || '').split('\n').length
+ (pos.material || '').split('\n').length
  );
- r.height = Math.max(22, maxLines * 16 + 6);
+ row.height = Math.max(22, maxLines * 15 + 6);
 
- r.eachCell((cell, colNum) => {
- cell.font = { name: 'Calibri', size: 11 };
+ const isEven = idx % 2 === 1;
+ for (let c = 1; c <= 8; c++) {
+ const cell = row.getCell(c);
+ cell.font = { size: 10, bold: c === 1 || c === 4 };
  cell.alignment = {
  vertical: 'top',
- horizontal: colNum <= 5 ? 'center' : 'left',
+ horizontal: c === 1 ? 'center' : 'left',
  wrapText: true
  };
- if (colNum === 5 && !isPauschale) cell.numFmt = '0.00';
- cell.border = {
- top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
- };
- if (idx % 2 === 1) {
+ if (isEven) {
  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
  }
- });
+ cell.border = thinBorder;
+ }
+ currentRowIdx++;
  });
 
  const totalDur = formatDuration(totalNetMins);
- const totalDec = Number((totalNetMins / 60).toFixed(2));
- const sumRow = sheet.addRow([
- '',
- '',
- 'Gesamt:',
- totalDur.hhmm.replace(' Std.', ''),
- totalDec,
- '',
- '',
- '',
- ''
- ]);
+ const sumRow = sheet.getRow(currentRowIdx);
  sumRow.height = 24;
- sumRow.eachCell((cell, colNum) => {
- cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E3A8A' } };
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
- cell.alignment = { vertical: 'middle', horizontal: colNum <= 5 ? 'center' : 'left' };
- if (colNum === 5) cell.numFmt = '0.00';
- cell.border = {
- top: { style: 'medium', color: { argb: 'FF1E3A8A' } },
- bottom: { style: 'double', color: { argb: 'FF1E3A8A' } },
- left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
- };
- });
+ sumRow.getCell(3).value = 'Gesamt:';
+ sumRow.getCell(3).font = { bold: true, size: 10 };
+ sumRow.getCell(3).alignment = { horizontal: 'right', vertical: 'middle' };
+ sumRow.getCell(4).value = `${totalDur.hhmm} (${totalDur.decimal})`;
+ sumRow.getCell(4).font = { bold: true, size: 10, color: { argb: 'FF1D4ED8' } };
+ sumRow.getCell(4).alignment = { vertical: 'middle' };
 
+ for (let c = 1; c <= 8; c++) {
+ const cell = sumRow.getCell(c);
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+ cell.border = {
+ top: { style: 'medium', color: { argb: 'FF2563EB' } },
+ bottom: { style: 'double', color: { argb: 'FF2563EB' } },
+ left: thinBorder.left,
+ right: thinBorder.right
+ };
+ }
+ currentRowIdx += 1;
+
+ // Optionale Abrechnungszeilen im Excel-Export (falls Preise aktiviert)
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
- sheet.addRow([]);
- const priceHeader = sheet.addRow(['Kostenübersicht', '', '', 'Betrag (€ netto)']);
- priceHeader.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF065F46' } };
-
- Object.values(bill.byQualification).forEach((qEntry) => {
- if (qEntry.isFlat) {
- if (qEntry.count <= 0) return;
- const rFlat = sheet.addRow([`Pauschale (${qEntry.count}× à ${formatEuro(qEntry.rate)})`, '', '', qEntry.laborNet]);
- rFlat.getCell(4).numFmt = '#,##0.00 "€"';
- return;
+ const billRows = [];
+ Object.values(bill.byQualification).forEach((q) => {
+ if (q.isFlat && q.count > 0) {
+ billRows.push([`${q.label} (${q.count}× ${formatEuro(q.rate)} pauschal):`, formatEuro(q.laborNet)]);
+ } else if (!q.isFlat && q.minutes > 0) {
+ billRows.push([`${q.label} (${q.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(q.rate)}/Std.):`, formatEuro(q.laborNet)]);
  }
- if (qEntry.minutes <= 0) return;
- const rQual = sheet.addRow([`Arbeitszeit ${qEntry.label} (${qEntry.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(qEntry.rate)}/Std.)`, '', '', qEntry.laborNet]);
- rQual.getCell(4).numFmt = '#,##0.00 "€"';
  });
-
- if (bill.travelCost > 0) {
- const rTrav = sheet.addRow(['Anfahrtspauschale / Fahrtkosten', '', '', bill.travelCost]);
- rTrav.getCell(4).numFmt = '#,##0.00 "€"';
+ if (billRows.length === 0) {
+ billRows.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} h):`, formatEuro(bill.laborNet)]);
  }
- if (bill.materialCost > 0) {
- const rMat = sheet.addRow(['Materialpauschale / Materialkosten', '', '', bill.materialCost]);
- rMat.getCell(4).numFmt = '#,##0.00 "€"';
+ if (bill.travelCost > 0) billRows.push(['Anfahrt (netto):', formatEuro(bill.travelCost)]);
+ if (bill.materialCost > 0) billRows.push(['Materialpauschale / -kosten (netto):', formatEuro(bill.materialCost)]);
+ billRows.push(['Summe Netto:', formatEuro(bill.totalNet)]);
+ if (bill.vatRate > 0) {
+ billRows.push([`zzgl. ${bill.vatRate} % MwSt.:`, formatEuro(bill.vatAmount)]);
  }
- const rNet = sheet.addRow(['Summe Netto', '', '', bill.totalNet]);
- rNet.font = { name: 'Calibri', size: 11, bold: true };
- rNet.getCell(4).numFmt = '#,##0.00 "€"';
+ billRows.push([`Gesamtbetrag (${bill.vatRate > 0 ? 'inkl. MwSt.' : 'netto'}):`, formatEuro(bill.totalGross)]);
 
- const rVat = sheet.addRow([`zzgl. ${bill.vatRate} % Umsatzsteuer (MwSt.)`, '', '', bill.vatAmount]);
- rVat.getCell(4).numFmt = '#,##0.00 "€"';
+ billRows.forEach(([lbl, val], idx) => {
+ const isGrand = idx === billRows.length - 1;
+ const r = sheet.getRow(currentRowIdx);
+ r.height = isGrand ? 22 : 19;
+ sheet.mergeCells(currentRowIdx, 5, currentRowIdx, 7);
+ r.getCell(5).value = lbl;
+ r.getCell(5).font = { bold: isGrand || lbl === 'Summe Netto:', size: isGrand ? 10.5 : 9.5, color: { argb: isGrand ? 'FF065F46' : 'FF334155' } };
+ r.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
 
- const rGross = sheet.addRow(['Gesamtbetrag (inkl. MwSt.)', '', '', bill.totalGross]);
- rGross.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF065F46' } };
- rGross.getCell(4).numFmt = '#,##0.00 "€"';
+ r.getCell(8).value = val;
+ r.getCell(8).font = { bold: isGrand || lbl === 'Summe Netto:', size: isGrand ? 10.5 : 9.5, color: { argb: isGrand ? 'FF065F46' : 'FF0F172A' } };
+ r.getCell(8).alignment = { horizontal: 'right', vertical: 'middle' };
+
+ if (isGrand) {
+ for (let c = 5; c <= 8; c++) {
+ r.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
+ r.getCell(c).border = {
+ top: { style: 'thin', color: { argb: 'FF10B981' } },
+ bottom: { style: 'double', color: { argb: 'FF10B981' } }
+ };
+ }
+ }
+ currentRowIdx++;
+ });
+ currentRowIdx += 1;
+ } else {
+ currentRowIdx += 1;
  }
 
- // Unterschriften-Block im Excel-Blatt
+ const confirmRow = sheet.getRow(currentRowIdx);
+ confirmRow.height = 20;
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 8);
+ confirmRow.getCell(1).value = 'Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.';
+ confirmRow.getCell(1).font = { italic: true, size: 9.5, color: { argb: 'FF475569' } };
+ currentRowIdx += 1;
+
  const sigs = currentReport.signatures || {};
  const hasContractorSig = Boolean(sigs.contractor && sigs.contractor.includes(','));
  const hasCustomerSig = Boolean(sigs.customer && sigs.customer.includes(','));
 
- sheet.addRow([]);
- const confirmRow = sheet.addRow(['Leistungsbestätigung: Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.']);
- confirmRow.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
- sheet.mergeCells(`A${confirmRow.number}:I${confirmRow.number}`);
+ const placeDateRow = sheet.getRow(currentRowIdx);
+ placeDateRow.height = 18;
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 4);
+ placeDateRow.getCell(1).value = sigs.contractorPlaceDate || '';
+ placeDateRow.getCell(1).font = { size: 9, bold: true, color: { argb: 'FF1E293B' } };
+ placeDateRow.getCell(1).alignment = { vertical: 'bottom' };
 
- sheet.addRow([]);
- const placeRow = sheet.addRow([
- sigs.contractorPlaceDate || buildDefaultSignaturePlaceDate('contractor', currentReport),
- '', '', '',
- sigs.customerPlaceDate || buildDefaultSignaturePlaceDate('customer', currentReport)
- ]);
- placeRow.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E293B' } };
- sheet.mergeCells(`A${placeRow.number}:C${placeRow.number}`);
- sheet.mergeCells(`E${placeRow.number}:H${placeRow.number}`);
+ sheet.mergeCells(currentRowIdx, 6, currentRowIdx, 8);
+ placeDateRow.getCell(6).value = sigs.customerPlaceDate || '';
+ placeDateRow.getCell(6).font = { size: 9, bold: true, color: { argb: 'FF1E293B' } };
+ placeDateRow.getCell(6).alignment = { vertical: 'bottom' };
+ currentRowIdx += 1;
 
- const sigImgRow = sheet.addRow([]);
- sigImgRow.height = 46;
- const sigLabelRow = sheet.addRow([
- `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`,
- '', '', '',
- 'Ort, Datum / Unterschrift Auftraggeber (Kunde)'
- ]);
- sigLabelRow.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF334155' } };
- sheet.mergeCells(`A${sigLabelRow.number}:C${sigLabelRow.number}`);
- sheet.mergeCells(`E${sigLabelRow.number}:H${sigLabelRow.number}`);
- ['A', 'B', 'C', 'E', 'F', 'G', 'H'].forEach((colLetter) => {
- sheet.getCell(`${colLetter}${sigLabelRow.number}`).border = {
- top: { style: 'thin', color: { argb: 'FF64748B' } }
- };
- });
+ const sigImgRow = sheet.getRow(currentRowIdx);
+ sigImgRow.height = 54;
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 4);
+ sheet.mergeCells(currentRowIdx, 6, currentRowIdx, 8);
 
  if (hasContractorSig) {
- const cImgId = workbook.addImage({ base64: sigs.contractor, extension: 'png' });
- sheet.addImage(cImgId, {
- tl: { col: 0.2, row: sigImgRow.number - 1 + 0.1 },
- ext: { width: 170, height: 52 }
+ try {
+ const sigId1 = workbook.addImage({
+ base64: sigs.contractor,
+ extension: 'png'
  });
+ sheet.addImage(sigId1, {
+ tl: { col: 0.1, row: sigImgRow.number - 1 + 0.08 },
+ ext: { width: 195, height: 48 },
+ editAs: 'oneCell'
+ });
+ } catch (e) {}
  }
+
  if (hasCustomerSig) {
- const kImgId = workbook.addImage({ base64: sigs.customer, extension: 'png' });
- sheet.addImage(kImgId, {
- tl: { col: 4.2, row: sigImgRow.number - 1 + 0.1 },
- ext: { width: 170, height: 52 }
+ try {
+ const sigId2 = workbook.addImage({
+ base64: sigs.customer,
+ extension: 'png'
  });
+ sheet.addImage(sigId2, {
+ tl: { col: 5.1, row: sigImgRow.number - 1 + 0.08 },
+ ext: { width: 195, height: 48 },
+ editAs: 'oneCell'
+ });
+ } catch (e) {}
  }
 
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
+ currentRowIdx += 1;
+ const sigRow = sheet.getRow(currentRowIdx);
+ sigRow.height = 18;
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 4);
+ sigRow.getCell(1).value = `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`;
+ sigRow.getCell(1).font = { size: 9, color: { argb: 'FF334155' } };
+ sigRow.getCell(1).border = { top: { style: 'thin', color: { argb: 'FF475569' } } };
+
+ sheet.mergeCells(currentRowIdx, 6, currentRowIdx, 8);
+ sigRow.getCell(6).value = 'Ort, Datum / Unterschrift Auftraggeber (Kunde)';
+ sigRow.getCell(6).font = { size: 9, color: { argb: 'FF334155' } };
+ sigRow.getCell(6).border = { top: { style: 'thin', color: { argb: 'FF475569' } } };
+ currentRowIdx += 2;
+
  if (photos.length > 0) {
- const photoSheet = workbook.addWorksheet('Foto-Dokumentation');
- photoSheet.columns = [
- { width: 12 },
- { width: 42 },
- { width: 52 }
- ];
-
- const pTitle = photoSheet.addRow([`FOTO-DOKUMENTATION – Beleg-Nr. ${currentReport.id} (${germanDate})`]);
- pTitle.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF1E3A8A' } };
- photoSheet.mergeCells('A1:C1');
- photoSheet.addRow([]);
-
- const pHeader = photoSheet.addRow(['Foto-Nr.', 'Aufnahme', 'Beschreibung / Hinweis']);
- pHeader.height = 22;
- pHeader.eachCell((cell) => {
- cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
- cell.alignment = { vertical: 'middle', horizontal: 'center' };
- });
+ const photoHeaderRow = sheet.getRow(currentRowIdx);
+ photoHeaderRow.height = 24;
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 8);
+ const pTitleCell = photoHeaderRow.getCell(1);
+ pTitleCell.value = `FOTO-DOKUMENTATION (${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'})`;
+ pTitleCell.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+ pTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+ pTitleCell.alignment = { vertical: 'middle', indent: 1 };
+ currentRowIdx++;
 
  photos.forEach((photo, idx) => {
- const rowIdx = idx + 4;
- const tagLine = photo.tag ? `[${photo.tag.toUpperCase()}]\n` : '';
- const metaLine = [photo.timestamp, photo.gpsText ? `GPS: ${photo.gpsText}` : ''].filter(Boolean).join(' • ');
- const fullCaption = `${tagLine}${photo.caption || 'Ohne Beschreibung'}${metaLine ? `\n(${metaLine})` : ''}`;
+ const imgRow = sheet.getRow(currentRowIdx);
+ imgRow.height = 155;
 
- const r = photoSheet.addRow([`Foto ${idx + 1}`, '', fullCaption]);
- r.height = 175;
- r.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
- r.getCell(1).font = { name: 'Calibri', size: 11, bold: true };
- r.getCell(3).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
- r.getCell(3).font = { name: 'Calibri', size: 11 };
+ sheet.mergeCells(currentRowIdx, 1, currentRowIdx, 4);
+ sheet.mergeCells(currentRowIdx, 5, currentRowIdx, 8);
 
- r.eachCell((cell) => {
- cell.border = {
- top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
- };
- });
+ const tagStr = photo.tag ? ` [${photo.tag.toUpperCase()}]` : '';
+ const metaParts = [];
+ if (photo.timestamp) metaParts.push(photo.timestamp);
+ if (photo.gpsText) metaParts.push(`GPS: ${photo.gpsText}`);
+ const metaStr = metaParts.length > 0 ? `\n(${metaParts.join(' • ')})` : '';
 
- const imgId = workbook.addImage({
+ const captionCell = imgRow.getCell(5);
+ captionCell.value = `Foto ${idx + 1}${tagStr}:${metaStr}\n${photo.caption || 'Ohne Beschreibung'}`;
+ captionCell.font = { size: 10, color: { argb: 'FF0F172A' } };
+ captionCell.alignment = { vertical: 'top', wrapText: true };
+
+ for (let c = 1; c <= 8; c++) {
+ imgRow.getCell(c).border = thinBorder;
+ }
+
+ try {
+ const imageId = workbook.addImage({
  base64: photo.dataUrl,
  extension: 'jpeg'
  });
 
- photoSheet.addImage(imgId, {
- tl: { col: 1.12, row: rowIdx - 1 + 0.08 },
- ext: { width: 255, height: 195 }
+ const aspect = (photo.width && photo.height) ? (photo.width / photo.height) : (4 / 3);
+ const targetHeight = 190;
+ const targetWidth = Math.min(280, Math.round(targetHeight * aspect));
+
+ sheet.addImage(imageId, {
+ tl: { col: 0.15, row: imgRow.number - 1 + 0.08 },
+ ext: { width: targetWidth, height: targetHeight }
  });
+ } catch (imgErr) {}
+
+ currentRowIdx++;
  });
  }
 
  const buffer = await workbook.xlsx.writeBuffer();
- const safeCustomer = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
- const filename = `Leistungsnachweis_${currentReport.id}_${safeCustomer}_${currentReport.datum}.xlsx`;
- return { buffer, filename };
+ const blob = new Blob([buffer], {
+ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+ });
+ const safeKunde = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
+ const safeId = (currentReport.id || 'Beleg').replace(/[^a-zA-Z0-9_-]/g, '_');
+ const filename = `Leistungsnachweis_${safeId}_${safeKunde}_${currentReport.datum}.xlsx`;
+ return { blob, filename };
  }
 
- async function exportToExcel() {
+ async function exportExcel() {
+ if (!currentReport.positionen || currentReport.positionen.length === 0) {
+ showToast('Keine Leistungspositionen vorhanden – bitte zuerst mindestens eine Position eintragen.', 'warning');
+ return;
+ }
  if (typeof ExcelJS === 'undefined') {
- showToast('Excel-Bibliothek wird noch geladen – bitte kurz warten.', 'warning');
+ showToast('Excel-Bibliothek wird noch geladen – bitte kurz warten oder CSV nutzen.', 'warning');
  return;
  }
 
- showToast('Excel-Datei (.xlsx) wird erstellt...', 'info');
+ showToast('Excel-Arbeitsmappe (.xlsx) wird erstellt...', 'info');
  try {
  const result = await createExcelBufferAndFilename();
  if (!result) return;
- const blob = new Blob([result.buffer], {
- type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
- });
- const url = URL.createObjectURL(blob);
+ const url = URL.createObjectURL(result.blob);
+
  const a = document.createElement('a');
  a.href = url;
  a.download = result.filename;
@@ -5354,6 +5320,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  a.click();
  document.body.removeChild(a);
  URL.revokeObjectURL(url);
+
  showToast(`Excel-Datei „${result.filename}“ heruntergeladen.`, 'success');
  } catch (err) {
  showToast('Fehler beim Erstellen der Excel-Datei.', 'error');
@@ -5361,142 +5328,155 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
 
  // =========================================================================
- // TEILEN-FUNKTION (WEB SHARE API MIT DATEIEN + FALLBACK-MODAL)
+ // CSV-EXPORT
+ // =========================================================================
+ function exportCSV() {
+ const delimiter = ';';
+ const escapeCSV = (val) => {
+ const str = val === null || val === undefined ? '' : String(val);
+ return `"${str.replace(/"/g, '""')}"`;
+ };
+
+ const rows = [];
+ const germanDate = formatDateGerman(currentReport.datum);
+
+ rows.push(['Beleg-Nr.', currentReport.id || '-'].map(escapeCSV).join(delimiter));
+ rows.push(['Kunde', currentReport.kunde || '-'].map(escapeCSV).join(delimiter));
+ rows.push(['Projekt / Bauvorhaben', currentReport.projekt || '-'].map(escapeCSV).join(delimiter));
+ rows.push(['Einsatzort / Adresse', currentReport.adresse || '-'].map(escapeCSV).join(delimiter));
+ rows.push(['Datum', germanDate].map(escapeCSV).join(delimiter));
+ rows.push('');
+
+ const headers = ['Pos.', 'Startzeit', 'Endezeit', 'Dauer (HH:MM)', 'Stunden (Dezimal)', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
+ rows.push(headers.map(escapeCSV).join(delimiter));
+
+ let totalMins = 0;
+ currentReport.positionen.forEach((pos, idx) => {
+ const net = calculateNetMinutes(pos);
+ if (pos.qualifikation !== 'pauschale' && net !== null && net > 0) totalMins += net;
+ const dur = formatDuration(net);
+ const qMeta = getQualificationMeta(pos.qualifikation || 'geselle');
+ const isPauschale = pos.qualifikation === 'pauschale';
+
+ rows.push([
+ idx + 1,
+ pos.startzeit || '',
+ pos.endezeit || '',
+ isPauschale ? 'Pauschale' : (net !== null ? dur.hhmm.replace(' Std.', '') : ''),
+ isPauschale ? 'Festpreis' : (net !== null ? (net / 60).toFixed(2).replace('.', ',') : ''),
+ qMeta.label,
+ pos.taetigkeit || '',
+ pos.material || '',
+ pos.sonstiges || ''
+ ].map(escapeCSV).join(delimiter));
+ });
+
+ const totalFormatted = formatDuration(totalMins);
+ rows.push('');
+ rows.push([
+ '', '', 'Gesamt-Arbeitszeit:',
+ totalFormatted.hhmm.replace(' Std.', ''),
+ (totalMins / 60).toFixed(2).replace('.', ','),
+ '', '', '', ''
+ ].map(escapeCSV).join(delimiter));
+
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
+ if (photos.length > 0) {
+ rows.push('');
+ rows.push(['Foto-Dokumentation:', `${photos.length} Foto(s) im Nachweis hinterlegt`].map(escapeCSV).join(delimiter));
+ photos.forEach((p, idx) => {
+ const tagInfo = p.tag ? `[${p.tag}] ` : '';
+ const metaInfo = [p.timestamp, p.gpsText ? `GPS: ${p.gpsText}` : ''].filter(Boolean).join(' | ');
+ rows.push([`Foto ${idx + 1}`, `${tagInfo}${p.caption || 'Ohne Beschreibung'}`, metaInfo].map(escapeCSV).join(delimiter));
+ });
+ }
+
+ const csvContent = '\uFEFF' + rows.join('\r\n');
+ const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+ const url = URL.createObjectURL(blob);
+
+ const safeKunde = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
+ const safeId = (currentReport.id || 'Beleg').replace(/[^a-zA-Z0-9_-]/g, '_');
+ const filename = `Leistungsnachweis_${safeId}_${safeKunde}_${currentReport.datum}.csv`;
+
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = filename;
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+ URL.revokeObjectURL(url);
+
+ showToast(`CSV-Datei „${filename}“ heruntergeladen.`, 'success');
+ }
+
+ // =========================================================================
+ // TEILEN (WEB SHARE API + WHATSAPP / E-MAIL / KOPIEREN FALLBACK)
  // =========================================================================
  function buildShareSummaryText() {
  const germanDate = formatDateGerman(currentReport.datum);
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
  const lines = [
- `LEISTUNGSNACHWEIS ${currentReport.id || ''}`,
+ `LEISTUNGSNACHWEIS (${currentReport.id || '-'})`,
  `Datum: ${germanDate}`,
  `Kunde: ${currentReport.kunde || '-'}`,
  currentReport.projekt ? `Projekt: ${currentReport.projekt}` : null,
  currentReport.adresse ? `Einsatzort: ${currentReport.adresse}` : null,
  '',
- 'AUSGEFÜHRTE LEISTUNGEN:'
- ].filter((v) => v !== null);
+ 'Ausgeführte Positionen:'
+ ].filter((l) => l !== null);
 
  let totalMins = 0;
  currentReport.positionen.forEach((pos, idx) => {
  const net = calculateNetMinutes(pos);
- const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale') ? pos.qualifikation : 'geselle';
- const isPauschale = qKey === 'pauschale';
- if (!isPauschale && net !== null && net > 0) totalMins += net;
+ if (pos.qualifikation !== 'pauschale' && net !== null && net > 0) totalMins += net;
  const dur = formatDuration(net);
- const qualMeta = getQualificationMeta(qKey);
- const qualRate = getQualificationRate(qKey, currentReport);
- const uSuffix = isPauschale ? ' pauschal' : '/Std.';
- const qualText = uiPrefs.showPrices ? `${qualMeta.label} (${formatEuro(qualRate)}${uSuffix})` : qualMeta.label;
- const timePart = isPauschale ? `Pauschale (${qualText})` : `${pos.startzeit || '--:--'}–${pos.endezeit || '--:--'} (${dur.hhmm}) [${qualText}]`;
- lines.push(`${idx + 1}. ${timePart}: ${pos.taetigkeit || '-'}`);
- if (pos.material) lines.push(` Material: ${pos.material}`);
- if (pos.sonstiges) lines.push(` Hinweis: ${pos.sonstiges}`);
+ const qMeta = getQualificationMeta(pos.qualifikation || 'geselle');
+ const timeStr = pos.qualifikation === 'pauschale'
+ ? `Pauschale (${qMeta.label})`
+ : `${pos.startzeit || '--:--'} - ${pos.endezeit || '--:--'} (${dur.hhmm}, ${qMeta.label})`;
+ const taskStr = (pos.taetigkeit || '').trim() || 'Ohne Beschreibung';
+ lines.push(`${idx + 1}. ${timeStr}: ${taskStr}`);
+ if ((pos.material || '').trim()) {
+ lines.push(`   Material: ${pos.material.trim()}`);
+ }
  });
 
  const totalDur = formatDuration(totalMins);
  lines.push('');
- lines.push(`GESAMT-ARBEITSZEIT: ${totalDur.hhmm} (${totalDur.decimal})`);
+ lines.push(`Gesamt-Arbeitszeit: ${totalDur.hhmm} (${totalDur.decimal})`);
 
  if (uiPrefs.showPrices) {
  const bill = getReportBillingTotals(currentReport);
- Object.values(bill.byQualification).forEach((qEntry) => {
- if (qEntry.isFlat) {
- if (qEntry.count <= 0) return;
- lines.push(`• Pauschale (${qEntry.count}× à ${formatEuro(qEntry.rate)}): ${formatEuro(qEntry.laborNet)}`);
- return;
- }
- if (qEntry.minutes <= 0) return;
- lines.push(`• ${qEntry.label} (${qEntry.decHours.toFixed(2).replace('.', ',')} h × ${formatEuro(qEntry.rate)}/Std.): ${formatEuro(qEntry.laborNet)}`);
- });
- lines.push(`ARBEITSLOHN NETTO: ${formatEuro(bill.laborNet)}`);
- if (bill.travelCost > 0) lines.push(`ANFAHRT NETTO: ${formatEuro(bill.travelCost)}`);
- if (bill.materialCost > 0) lines.push(`MATERIAL NETTO: ${formatEuro(bill.materialCost)}`);
- lines.push(`SUMME NETTO: ${formatEuro(bill.totalNet)}`);
- lines.push(`GESAMTBETRAG (inkl. ${bill.vatRate} % MwSt.): ${formatEuro(bill.totalGross)}`);
+ lines.push(`Summe Netto: ${formatEuro(bill.totalNet)}`);
+ lines.push(`Gesamtbetrag (${bill.vatRate > 0 ? `inkl. ${bill.vatRate} % MwSt.` : 'netto'}): ${formatEuro(bill.totalGross)}`);
  }
 
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
  if (photos.length > 0) {
  lines.push('');
- lines.push(`ANGEHÄNGTE FOTOS (${photos.length}):`);
+ lines.push(`Foto-Dokumentation (${photos.length} Foto${photos.length === 1 ? '' : 's'}):`);
  photos.forEach((p, idx) => {
- const tagPrefix = p.tag ? `[${p.tag.toUpperCase()}] ` : '';
- lines.push(`- Foto ${idx + 1}: ${tagPrefix}${p.caption || 'Ohne Beschreibung'}`);
+ const tagPrefix = p.tag ? `[${p.tag}] ` : '';
+ const metaSuffix = [p.timestamp, p.gpsText ? `GPS: ${p.gpsText}` : ''].filter(Boolean).join(', ');
+ lines.push(`- Foto ${idx + 1}: ${tagPrefix}${p.caption || 'Ohne Beschreibung'}${metaSuffix ? ` (${metaSuffix})` : ''}`);
  });
  }
 
  return lines.join('\n');
  }
 
- async function shareReport() {
- const summaryText = buildShareSummaryText();
- const shareTitle = `Leistungsnachweis ${currentReport.id} – ${currentReport.kunde || 'Kunde'}`;
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
-
- if (navigator.share) {
- try {
- const filesToShare = [];
-
- if (typeof window.docx !== 'undefined') {
- const wordRes = await createWordBufferAndFilename(uiPrefs.wordTimeMode || 'full');
- if (wordRes) {
- filesToShare.push(new File([wordRes.blob], wordRes.filename, {
- type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
- }));
- }
- }
-
- if (typeof ExcelJS !== 'undefined') {
- const excelRes = await createExcelBufferAndFilename();
- if (excelRes) {
- filesToShare.push(new File([excelRes.buffer], excelRes.filename, {
- type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
- }));
- }
- }
-
- photos.forEach((photo, idx) => {
- const blob = dataUrlToBlob(photo.dataUrl);
- filesToShare.push(new File([blob], `${currentReport.id || 'Beleg'}_Foto_${idx + 1}.jpg`, {
- type: 'image/jpeg'
- }));
- });
-
- if (filesToShare.length > 0 && navigator.canShare && navigator.canShare({ files: filesToShare })) {
- await navigator.share({
- title: shareTitle,
- text: summaryText,
- files: filesToShare
- });
- showToast('Leistungsnachweis inkl. Dateien & Fotos geteilt!', 'success');
- return;
- }
-
- await navigator.share({
- title: shareTitle,
- text: summaryText
- });
- showToast('Zusammenfassung geteilt!', 'success');
- return;
- } catch (err) {
- if (err && err.name === 'AbortError') return;
- }
- }
-
- openShareModal(summaryText);
- }
-
- function openShareModal(text) {
+ function openShareFallbackModal(summaryText) {
  const modal = document.getElementById('share-modal');
- document.getElementById('share-preview-text').value = text;
+ document.getElementById('share-preview-text').value = summaryText;
 
  const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
- const attBox = document.getElementById('share-attachments-box');
- const attLabel = document.getElementById('share-attachments-label');
+ const attachBox = document.getElementById('share-attachments-box');
  if (photos.length > 0) {
- attBox.classList.remove('hidden');
- attLabel.textContent = `${photos.length} angehängte(s) Foto(s) für E-Mail/WhatsApp-Versand sichern:`;
+ attachBox.classList.remove('hidden');
+ document.getElementById('share-attachments-label').textContent =
+ `${photos.length} angehängte(s) Foto(s) für E-Mail/Messenger lokal sichern:`;
  } else {
- attBox.classList.add('hidden');
+ attachBox.classList.add('hidden');
  }
 
  modal.classList.remove('hidden');
@@ -5504,240 +5484,174 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  refreshIcons();
  }
 
- function closeShareModal() {
+ function closeShareFallbackModal() {
  const modal = document.getElementById('share-modal');
  modal.classList.add('hidden');
  modal.classList.remove('flex');
  }
 
- // =========================================================================
- // CSV-EXPORT
- // =========================================================================
- function exportToCSV() {
- const sep = ';';
- const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
- const lines = [];
- const comp = masterData.company || DEFAULT_COMPANY_DATA;
+ async function shareReport() {
+ const summaryText = buildShareSummaryText();
+ const title = `Leistungsnachweis ${currentReport.id || ''} - ${currentReport.kunde || 'Kunde'}`;
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
 
- lines.push(['Firma', comp.name || DEFAULT_COMPANY_DATA.name].map(esc).join(sep));
- lines.push(['Anschrift', [comp.street, comp.city].filter(Boolean).join(', ')].map(esc).join(sep));
- lines.push(['Kontakt', [comp.phone ? `Tel.: ${comp.phone}` : '', comp.mobile ? `Mobil: ${comp.mobile}` : '', comp.email].filter(Boolean).join(' | ')].map(esc).join(sep));
- lines.push(['Beleg-Nr.', currentReport.id].map(esc).join(sep));
- lines.push(['Datum', formatDateGerman(currentReport.datum)].map(esc).join(sep));
- lines.push(['Kunde', currentReport.kunde].map(esc).join(sep));
- lines.push(['Projekt', currentReport.projekt].map(esc).join(sep));
- lines.push(['Einsatzort', currentReport.adresse].map(esc).join(sep));
- lines.push(['Anzahl Fotos', (currentReport.fotos || []).length].map(esc).join(sep));
- lines.push('');
- lines.push(['Pos.', 'Startzeit', 'Endezeit', 'Dauer (HH:MM)', 'Dauer (Dez. h)', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'].map(esc).join(sep));
+ if (navigator.share) {
+ try {
+ const filesToShare = [];
 
- let totalMins = 0;
- currentReport.positionen.forEach((pos, idx) => {
- const net = calculateNetMinutes(pos);
- const qKey = (pos.qualifikation === 'meister' || pos.qualifikation === 'geselle' || pos.qualifikation === 'azubi' || pos.qualifikation === 'pauschale') ? pos.qualifikation : 'geselle';
- const isPauschale = qKey === 'pauschale';
- if (!isPauschale && net !== null && net > 0) totalMins += net;
- const dur = formatDuration(net);
- const dec = (!isPauschale && net !== null) ? (net / 60).toFixed(2).replace('.', ',') : '';
- const qualMeta = getQualificationMeta(qKey);
- const qualRate = getQualificationRate(qKey, currentReport);
- const uSuffix = isPauschale ? ' pauschal' : '/Std.';
- const qualLabel = uiPrefs.showPrices ? `${qualMeta.label} (${formatEuro(qualRate)}${uSuffix})` : qualMeta.label;
- lines.push([idx + 1, isPauschale ? '-' : pos.startzeit, isPauschale ? '-' : pos.endezeit, isPauschale ? 'Pauschale' : dur.hhmm.replace(' Std.', ''), dec, qualLabel, pos.taetigkeit, pos.material, pos.sonstiges].map(esc).join(sep));
+ if (typeof ExcelJS !== 'undefined') {
+ const excelRes = await createExcelBufferAndFilename();
+ if (excelRes) {
+ filesToShare.push(new File([excelRes.blob], excelRes.filename, {
+ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+ }));
+ }
+ }
+
+ photos.forEach((p, idx) => {
+ if (p.dataUrl && p.dataUrl.startsWith('data:image/')) {
+ const blob = dataUrlToBlob(p.dataUrl);
+ filesToShare.push(new File([blob], `${currentReport.id || 'Beleg'}_Foto_${idx + 1}.jpg`, {
+ type: 'image/jpeg'
+ }));
+ }
  });
 
- const totalDur = formatDuration(totalMins);
- const totalDec = (totalMins / 60).toFixed(2).replace('.', ',');
- lines.push(['', '', 'Gesamt:', totalDur.hhmm.replace(' Std.', ''), totalDec, '', '', '', ''].map(esc).join(sep));
-
- if (uiPrefs.showPrices) {
- const bill = getReportBillingTotals(currentReport);
- lines.push('');
- Object.values(bill.byQualification).forEach((qEntry) => {
- if (qEntry.isFlat) {
- if (qEntry.count <= 0) return;
- lines.push([`Pauschale (${qEntry.count}x à ${formatEuro(qEntry.rate)})`, formatEuro(qEntry.laborNet)].map(esc).join(sep));
+ if (filesToShare.length > 0 && navigator.canShare && navigator.canShare({ files: filesToShare })) {
+ await navigator.share({
+ title,
+ text: summaryText,
+ files: filesToShare
+ });
  return;
  }
- if (qEntry.minutes <= 0) return;
- lines.push([`Arbeitszeit ${qEntry.label} (${qEntry.decHours.toFixed(2).replace('.', ',')} h x ${formatEuro(qEntry.rate)}/Std.)`, formatEuro(qEntry.laborNet)].map(esc).join(sep));
+
+ await navigator.share({
+ title,
+ text: summaryText
  });
- if (bill.travelCost > 0) lines.push(['Anfahrt netto', formatEuro(bill.travelCost)].map(esc).join(sep));
- if (bill.materialCost > 0) lines.push(['Material netto', formatEuro(bill.materialCost)].map(esc).join(sep));
- lines.push(['Summe Netto', formatEuro(bill.totalNet)].map(esc).join(sep));
- lines.push([`zzgl. ${bill.vatRate}% MwSt.`, formatEuro(bill.vatAmount)].map(esc).join(sep));
- lines.push(['Gesamtbetrag Brutto', formatEuro(bill.totalGross)].map(esc).join(sep));
+ return;
+ } catch (err) {
+ if (err && err.name === 'AbortError') return;
+ }
  }
 
- const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
- const url = URL.createObjectURL(blob);
- const safeCustomer = (currentReport.kunde || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
- const a = document.createElement('a');
- a.href = url;
- a.download = `Leistungsnachweis_${currentReport.id}_${safeCustomer}_${currentReport.datum}.csv`;
- document.body.appendChild(a);
- a.click();
- document.body.removeChild(a);
- URL.revokeObjectURL(url);
- showToast('CSV-Datei wurde heruntergeladen.', 'success');
+ openShareFallbackModal(summaryText);
  }
 
  // =========================================================================
  // SPRACHEINGABE (WEB SPEECH API)
  // =========================================================================
- let activeRecognition = null;
- let activeSpeechBtn = null;
-
- function toggleSpeechInput(index, field, btnElement) {
- const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
- if (!SpeechRec) {
+ function setupSpeechRecognition() {
+ const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+ if (!SpeechRecognition) {
+ document.addEventListener('click', (e) => {
+ const btn = e.target.closest('.speech-btn');
+ if (btn) {
  showToast('Spracheingabe wird von diesem Browser leider nicht unterstützt.', 'warning');
+ }
+ });
  return;
  }
 
- if (activeRecognition) {
- activeRecognition.stop();
- if (activeSpeechBtn === btnElement) return;
- }
-
- const recognition = new SpeechRec();
+ const recognition = new SpeechRecognition();
  recognition.lang = 'de-DE';
  recognition.interimResults = false;
  recognition.maxAlternatives = 1;
 
- activeRecognition = recognition;
- activeSpeechBtn = btnElement;
+ let activeBtn = null;
+ let targetIndex = null;
+ let targetField = null;
 
- const origHtml = btnElement.innerHTML;
- btnElement.innerHTML = `<span class="relative flex h-2.5 w-2.5"><span class="live-dot relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span></span>`;
- btnElement.classList.add('text-emerald-700', 'bg-emerald-50');
+ const resetBtnState = () => {
+ if (activeBtn) {
+ activeBtn.classList.remove('text-rose-600', 'bg-rose-50', 'animate-pulse');
+ activeBtn = null;
+ }
+ };
 
  recognition.onresult = (event) => {
  const transcript = event.results[0][0].transcript;
- if (transcript && currentReport.positionen[index]) {
- const existing = (currentReport.positionen[index][field] || '').trim();
- currentReport.positionen[index][field] = existing ? `${existing} ${transcript}` : transcript;
+ if (targetIndex !== null && targetField && currentReport.positionen[targetIndex]) {
+ const currentVal = currentReport.positionen[targetIndex][targetField] || '';
+ const separator = currentVal && !currentVal.endsWith(' ') ? ' ' : '';
+ currentReport.positionen[targetIndex][targetField] = currentVal + separator + transcript;
  saveDraft();
  renderPositions();
- showToast('Sprachnotiz übernommen.', 'success');
+ showToast('Spracheingabe übernommen.', 'success');
  }
  };
 
  recognition.onerror = () => {
- showToast('Spracherkennung abgebrochen oder kein Mikrofon verfügbar.', 'warning');
+ resetBtnState();
+ showToast('Mikrofon konnte nicht gestartet werden.', 'error');
  };
 
- recognition.onend = () => {
- btnElement.innerHTML = origHtml;
- btnElement.classList.remove('text-emerald-700', 'bg-emerald-50');
- activeRecognition = null;
- activeSpeechBtn = null;
- refreshIcons();
- };
+ recognition.onend = () => resetBtnState();
 
+ document.addEventListener('click', (e) => {
+ const btn = e.target.closest('.speech-btn');
+ if (!btn) return;
+
+ if (activeBtn) {
+ recognition.stop();
+ return;
+ }
+
+ targetIndex = parseInt(btn.dataset.speechIndex, 10);
+ targetField = btn.dataset.speechField;
+ activeBtn = btn;
+ activeBtn.classList.add('text-rose-600', 'bg-rose-50', 'animate-pulse');
+
+ try {
  recognition.start();
+ showToast('Bitte jetzt sprechen...', 'info');
+ } catch (err) {
+ resetBtnState();
  }
-
- function switchMasterDataTab(tabName) {
- document.querySelectorAll('.md-tab-btn').forEach((btn) => {
- const active = btn.dataset.mdTab === tabName;
- btn.className = active
- ? 'md-tab-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition-soft'
- : 'md-tab-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-soft';
  });
-
- document.getElementById('md-panel-customers').classList.toggle('hidden', tabName !== 'customers');
- document.getElementById('md-panel-projects').classList.toggle('hidden', tabName !== 'projects');
- document.getElementById('md-panel-company').classList.toggle('hidden', tabName !== 'company');
- document.getElementById('md-panel-billing').classList.toggle('hidden', tabName !== 'billing');
- document.getElementById('md-panel-numbering').classList.toggle('hidden', tabName !== 'numbering');
- document.getElementById('md-panel-backup').classList.toggle('hidden', tabName !== 'backup');
- if (tabName === 'company') {
- renderCompanyForm();
- }
- if (tabName === 'billing') {
- renderBillingSettingsForm();
- }
- if (tabName === 'backup') {
- renderBackupStats();
- }
- refreshIcons();
- requestAnimationFrame(() => autoResizeAllFields(document.getElementById('masterdata-drawer')));
  }
 
  function bindEvents() {
- document.getElementById('header-toggle-bar').addEventListener('click', (e) => {
- if (e.target.closest('#btn-quick-open-customers')) return;
- uiPrefs.headerCollapsed = !uiPrefs.headerCollapsed;
- savePrefs();
- applyHeaderCollapseState();
- });
-
- document.getElementById('btn-quick-open-customers').addEventListener('click', (e) => {
- e.stopPropagation();
- switchMasterDataTab('customers');
- renderMasterDataUI();
- document.getElementById('masterdata-drawer').classList.remove('hidden');
- });
-
- const btnMobilePickCust = document.getElementById('btn-mobile-pick-customer');
- if (btnMobilePickCust) {
- btnMobilePickCust.addEventListener('click', () => {
- switchMasterDataTab('customers');
- renderMasterDataUI();
- document.getElementById('masterdata-drawer').classList.remove('hidden');
- });
- }
-
- const btnHeaderLogoClick = document.getElementById('btn-header-logo-click');
- if (btnHeaderLogoClick) {
- btnHeaderLogoClick.addEventListener('click', () => {
- switchMasterDataTab('company');
- renderMasterDataUI();
- document.getElementById('masterdata-drawer').classList.remove('hidden');
- });
- }
-
- elKunde.addEventListener('input', () => {
- currentReport.kunde = elKunde.value;
+ elKunde.addEventListener('input', (e) => {
+ currentReport.kunde = e.target.value;
  syncHeaderPrintMirrors();
  saveDraft();
+ applyHeaderCollapseState();
  renderDatalists();
  });
- elKunde.addEventListener('change', () => {
- tryAutoFillFromCustomer(elKunde.value);
+ elKunde.addEventListener('change', (e) => {
+ tryAutoFillFromCustomer(e.target.value);
  });
 
- elAdresse.addEventListener('input', () => {
- currentReport.adresse = elAdresse.value;
+ elAdresse.addEventListener('input', (e) => {
+ currentReport.adresse = e.target.value;
  autoResizeField(elAdresse);
- syncHeaderPrintMirrors();
- saveDraft();
- });
- elAdresse.addEventListener('change', () => {
  if (currentReport.signatures) {
  currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
  renderSignatures();
- saveDraft();
  }
- });
-
- elProjekt.addEventListener('input', () => {
- currentReport.projekt = elProjekt.value;
  syncHeaderPrintMirrors();
  saveDraft();
  });
- elProjekt.addEventListener('change', () => {
- tryAutoFillFromProject(elProjekt.value);
+
+ elProjekt.addEventListener('input', (e) => {
+ currentReport.projekt = e.target.value;
+ syncHeaderPrintMirrors();
+ saveDraft();
+ applyHeaderCollapseState();
+ });
+ elProjekt.addEventListener('change', (e) => {
+ tryAutoFillFromProject(e.target.value);
  });
 
- elDatum.addEventListener('input', () => {
- currentReport.datum = elDatum.value;
- const german = formatDateGerman(elDatum.value);
- elDisplayGermanDate.textContent = german;
- elPrintDateDisplay.textContent = german;
+ elDatum.addEventListener('change', (e) => {
+ currentReport.datum = e.target.value || getTodayISO();
+ const germanDate = formatDateGerman(currentReport.datum);
+ elDisplayGermanDate.textContent = germanDate;
+ elPrintDateDisplay.textContent = germanDate;
  const printPhotoDate = document.getElementById('print-photo-doc-date');
- if (printPhotoDate) printPhotoDate.textContent = german;
+ if (printPhotoDate) printPhotoDate.textContent = germanDate;
  if (currentReport.signatures) {
  currentReport.signatures.contractorPlaceDate = buildDefaultSignaturePlaceDate('contractor', currentReport);
  currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
@@ -5747,75 +5661,218 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  saveDraft();
  });
 
- const toggleRound15 = document.getElementById('toggle-round-15');
- toggleRound15.checked = Boolean(uiPrefs.roundTo15);
- toggleRound15.addEventListener('change', () => {
- uiPrefs.roundTo15 = toggleRound15.checked;
+ document.getElementById('header-toggle-bar').addEventListener('click', (e) => {
+ if (e.target.closest('#btn-quick-open-customers')) return;
+ uiPrefs.headerCollapsed = !uiPrefs.headerCollapsed;
  savePrefs();
- renderPositions();
- showToast(uiPrefs.roundTo15 ? '15-Minuten-Rundung aktiviert.' : 'Minutengenaue Abrechnung aktiv.', 'info');
+ applyHeaderCollapseState();
  });
 
- const toggleShowPrices = document.getElementById('toggle-show-prices');
- toggleShowPrices.checked = Boolean(uiPrefs.showPrices);
- toggleShowPrices.addEventListener('change', () => {
- uiPrefs.showPrices = toggleShowPrices.checked;
+ document.getElementById('btn-quick-open-customers').addEventListener('click', () => {
+ openMasterDataDrawer('customers');
+ });
+
+ const mobilePickCustBtn = document.getElementById('btn-mobile-pick-customer');
+ if (mobilePickCustBtn) {
+ mobilePickCustBtn.addEventListener('click', () => {
+ openMasterDataDrawer('customers');
+ });
+ }
+
+ // Touch-Unterschriften (Ein-/Ausschalten des Bearbeitungsmodus, Löschen & Ort/Datum)
+ const sigPlaceContrInp = document.getElementById('input-sig-place-contractor');
+ const sigPlaceCustInp = document.getElementById('input-sig-place-customer');
+ if (sigPlaceContrInp) {
+ sigPlaceContrInp.addEventListener('input', (e) => {
+ if (!currentReport.signatures) currentReport.signatures = {};
+ currentReport.signatures.contractorPlaceDate = e.target.value;
+ const prtContr = document.getElementById('print-sig-place-contractor');
+ if (prtContr) prtContr.textContent = e.target.value;
+ saveDraft();
+ });
+ }
+ if (sigPlaceCustInp) {
+ sigPlaceCustInp.addEventListener('input', (e) => {
+ if (!currentReport.signatures) currentReport.signatures = {};
+ currentReport.signatures.customerPlaceDate = e.target.value;
+ const prtCust = document.getElementById('print-sig-place-customer');
+ if (prtCust) prtCust.textContent = e.target.value;
+ saveDraft();
+ });
+ }
+
+ document.addEventListener('click', (e) => {
+ const toggleBtn = e.target.closest('button[data-toggle-sig-edit]');
+ if (toggleBtn) {
+ const role = toggleBtn.dataset.toggleSigEdit;
+ setSignatureEditMode(role, !signatureEditMode[role]);
+ return;
+ }
+
+ const clearBtn = e.target.closest('button[data-clear-sig]');
+ if (!clearBtn) return;
+ const role = clearBtn.dataset.clearSig;
+ if (signaturePads[role]) {
+ signaturePads[role].clear();
+ showToast('Unterschrift gelöscht.', 'info');
+ }
+ });
+
+ window.addEventListener('resize', () => {
+ autoResizeAllFields();
+ if (signaturePads.contractor) signaturePads.contractor.handleViewportResize();
+ if (signaturePads.customer) signaturePads.customer.handleViewportResize();
+ });
+
+ window.addEventListener('afterprint', () => {
+ clearPrintTimeMode();
+ });
+
+ // Foto-Dokumentation: Upload, Zeitstempel, GPS, Tagging, Bildunterschrift, Lightbox & Löschen
+ const toggleStampEl = document.getElementById('toggle-photo-stamp');
+ const toggleGpsEl = document.getElementById('toggle-photo-gps');
+ toggleStampEl.checked = Boolean(uiPrefs.photoStamp);
+ toggleGpsEl.checked = Boolean(uiPrefs.photoGps);
+
+ toggleStampEl.addEventListener('change', (e) => {
+ uiPrefs.photoStamp = e.target.checked;
  savePrefs();
- renderBillingFields();
- renderPositions();
- showToast(uiPrefs.showPrices ? 'Preise & Kalkulation eingeblendet.' : 'Preise ausgeblendet.', 'info');
+ });
+ toggleGpsEl.addEventListener('change', (e) => {
+ uiPrefs.photoGps = e.target.checked;
+ savePrefs();
+ if (e.target.checked) {
+ showToast('GPS-Standort wird beim nächsten Foto automatisch abgefragt.', 'info');
+ }
  });
 
- // Abrechnungs-Eingaben (Anfahrt, km, Materialkosten)
- const inpBillTravel = document.getElementById('input-bill-travel');
- const inpBillKm = document.getElementById('input-bill-km');
- const inpBillMat = document.getElementById('input-bill-material-cost');
- const btnTravelFlat = document.getElementById('btn-apply-travel-flat');
+ const photoUploadInput = document.getElementById('input-photo-upload');
+ const photoCameraInput = document.getElementById('input-photo-camera');
 
- if (inpBillTravel) {
- inpBillTravel.addEventListener('input', () => {
- if (!currentReport.billing) currentReport.billing = {};
- currentReport.billing.travelCost = Number(inpBillTravel.value) || 0;
- saveDraft();
- updateTotals();
+ document.getElementById('btn-take-photo').addEventListener('click', () => {
+ photoCameraInput.click();
  });
- }
- if (inpBillKm) {
- inpBillKm.addEventListener('input', () => {
- if (!currentReport.billing) currentReport.billing = {};
- const km = Number(inpBillKm.value) || 0;
- currentReport.billing.travelKm = inpBillKm.value;
- const kmRate = Number(masterData.billing?.kmRate ?? 0.50);
- const calcTravel = Number((km * kmRate).toFixed(2));
- currentReport.billing.travelCost = calcTravel;
- if (inpBillTravel) inpBillTravel.value = calcTravel > 0 ? calcTravel : '';
- saveDraft();
- updateTotals();
+ document.getElementById('btn-add-photo').addEventListener('click', () => {
+ photoUploadInput.click();
  });
- }
- if (btnTravelFlat) {
- btnTravelFlat.addEventListener('click', () => {
- if (!currentReport.billing) currentReport.billing = {};
- const flat = Number(masterData.billing?.travelFlat ?? 25);
- currentReport.billing.travelCost = flat;
- currentReport.billing.travelKm = '';
- if (inpBillTravel) inpBillTravel.value = flat;
- if (inpBillKm) inpBillKm.value = '';
- saveDraft();
- updateTotals();
- showToast(`Anfahrtspauschale (${formatEuro(flat)}) übernommen.`, 'info');
- });
- }
- if (inpBillMat) {
- inpBillMat.addEventListener('input', () => {
- if (!currentReport.billing) currentReport.billing = {};
- currentReport.billing.materialCost = Number(inpBillMat.value) || 0;
- saveDraft();
- updateTotals();
- });
+
+ const processSelectedPhotoFiles = async (fileList) => {
+ const files = Array.from(fileList || []);
+ if (files.length === 0) return;
+
+ showToast(`${files.length} Foto(s) werden verarbeitet...`, 'info');
+ if (!Array.isArray(currentReport.fotos)) currentReport.fotos = [];
+
+ let gpsCoords = null;
+ if (uiPrefs.photoGps) {
+ gpsCoords = await getCurrentPositionOptional(3500);
  }
 
- // Schnell-Tätigkeits-Chips
+ for (const file of files) {
+ try {
+ const nowStamp = formatPhotoTimestamp(new Date());
+ const gpsText = gpsCoords ? `${gpsCoords.lat}, ${gpsCoords.lon}` : '';
+ let stampOverlay = '';
+ if (uiPrefs.photoStamp) {
+ stampOverlay = gpsText ? `${nowStamp} | GPS ${gpsText}` : nowStamp;
+ }
+
+ const compressed = await compressImageFile(file, 640, 0.60, stampOverlay);
+ currentReport.fotos.push({
+ id: 'foto-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6),
+ dataUrl: compressed.dataUrl,
+ width: compressed.width,
+ height: compressed.height,
+ caption: '',
+ tag: '',
+ timestamp: nowStamp,
+ gpsText
+ });
+ } catch (err) {
+ showToast(`Foto „${file.name}“ konnte nicht geladen werden.`, 'error');
+ }
+ }
+
+ saveDraft();
+ renderPhotos();
+ showToast(`${files.length} Foto(s) hinzugefügt.`, 'success');
+ };
+
+ photoUploadInput.addEventListener('change', async (e) => {
+ await processSelectedPhotoFiles(e.target.files);
+ photoUploadInput.value = '';
+ });
+
+ photoCameraInput.addEventListener('change', async (e) => {
+ await processSelectedPhotoFiles(e.target.files);
+ photoCameraInput.value = '';
+ });
+
+ document.getElementById('photos-grid').addEventListener('input', (e) => {
+ const inp = e.target.closest('[data-photo-caption]');
+ if (!inp) return;
+ const idx = parseInt(inp.dataset.photoCaption, 10);
+ if (isNaN(idx) || !currentReport.fotos[idx]) return;
+ currentReport.fotos[idx].caption = inp.value;
+ autoResizeField(inp);
+ const printCap = document.getElementById(`print-caption-text-${idx}`);
+ if (printCap) printCap.textContent = inp.value.trim() || 'Ohne Beschreibung';
+ saveDraft();
+ });
+
+ document.getElementById('photos-grid').addEventListener('click', (e) => {
+ const delBtn = e.target.closest('button[data-photo-delete]');
+ if (delBtn) {
+ const idx = parseInt(delBtn.dataset.photoDelete, 10);
+ if (!isNaN(idx) && currentReport.fotos[idx]) {
+ currentReport.fotos.splice(idx, 1);
+ saveDraft();
+ renderPhotos();
+ showToast('Foto entfernt.', 'info');
+ }
+ return;
+ }
+
+ const tagBtn = e.target.closest('button[data-photo-tag-idx]');
+ if (tagBtn) {
+ const idx = parseInt(tagBtn.dataset.photoTagIdx, 10);
+ const val = tagBtn.dataset.photoTagVal || '';
+ if (!isNaN(idx) && currentReport.fotos[idx]) {
+ currentReport.fotos[idx].tag = currentReport.fotos[idx].tag === val ? '' : val;
+ saveDraft();
+ renderPhotos();
+ }
+ return;
+ }
+
+ const zoomImg = e.target.closest('img[data-photo-zoom]');
+ if (zoomImg) {
+ const idx = parseInt(zoomImg.dataset.photoZoom, 10);
+ const photo = currentReport.fotos[idx];
+ if (photo) {
+ const lbModal = document.getElementById('photo-lightbox-modal');
+ document.getElementById('lightbox-image').src = photo.dataUrl;
+ const tagLabel = photo.tag ? `[${photo.tag}] ` : '';
+ const metaSuffix = [photo.timestamp, photo.gpsText ? `GPS: ${photo.gpsText}` : ''].filter(Boolean).join(' • ');
+ document.getElementById('lightbox-caption').textContent =
+ `Foto ${idx + 1}: ${tagLabel}${photo.caption || 'Ohne Beschreibung'}${metaSuffix ? `\n(${metaSuffix})` : ''}`;
+ lbModal.classList.remove('hidden');
+ lbModal.classList.add('flex');
+ }
+ }
+ });
+
+ const closeLightbox = () => {
+ const lbModal = document.getElementById('photo-lightbox-modal');
+ lbModal.classList.add('hidden');
+ lbModal.classList.remove('flex');
+ };
+ document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+ document.getElementById('photo-lightbox-modal').addEventListener('click', (e) => {
+ if (e.target.id === 'photo-lightbox-modal') closeLightbox();
+ });
+
+ // Schnell-Tätigkeit-Chips (immer auf aktiver Position oder neuer Position)
  document.getElementById('quick-task-chips').addEventListener('click', (e) => {
  const chip = e.target.closest('button[data-quick-task]');
  if (!chip) return;
@@ -5823,21 +5880,29 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  if (currentReport.positionen.length === 0) {
  addNewPosition();
- }
-
+ currentReport.positionen[0].taetigkeit = taskText;
+ activePositionIndex = 0;
+ } else {
  const targetIdx = (activePositionIndex >= 0 && activePositionIndex < currentReport.positionen.length)
  ? activePositionIndex
  : currentReport.positionen.length - 1;
-
  const targetPos = currentReport.positionen[targetIdx];
- const currentVal = (targetPos.taetigkeit || '').trim();
- targetPos.taetigkeit = currentVal ? `${currentVal}, ${taskText}` : taskText;
+ const current = (targetPos.taetigkeit || '').trim();
+ if (!current) {
+ targetPos.taetigkeit = taskText;
+ } else if (current.toLowerCase().includes(taskText.toLowerCase())) {
+ showToast(`„${taskText}“ ist in Position ${targetIdx + 1} bereits eingetragen.`, 'info');
+ return;
+ } else {
+ targetPos.taetigkeit = `${current}, ${taskText}`;
+ }
+ }
  saveDraft();
  renderPositions();
- showToast(`„${taskText}“ in Pos. ${targetIdx + 1} eingefügt.`, 'info');
+ showToast(`„${taskText}“ eingefügt.`, 'info');
  });
 
- // Schnell-Material-Chips
+ // Schnell-Material-Chips (immer auf aktiver Position oder neuer Position)
  document.getElementById('quick-material-chips').addEventListener('click', (e) => {
  const chip = e.target.closest('button[data-quick-material]');
  if (!chip) return;
@@ -5845,18 +5910,90 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  if (currentReport.positionen.length === 0) {
  addNewPosition();
- }
-
+ currentReport.positionen[0].material = matText;
+ activePositionIndex = 0;
+ } else {
  const targetIdx = (activePositionIndex >= 0 && activePositionIndex < currentReport.positionen.length)
  ? activePositionIndex
  : currentReport.positionen.length - 1;
-
  const targetPos = currentReport.positionen[targetIdx];
- const currentVal = (targetPos.material || '').trim();
- targetPos.material = currentVal ? `${currentVal}, ${matText}` : matText;
+ const current = (targetPos.material || '').trim();
+ if (!current) {
+ targetPos.material = matText;
+ } else if (current.toLowerCase().includes(matText.toLowerCase())) {
+ showToast(`„${matText}“ ist in Position ${targetIdx + 1} bereits eingetragen.`, 'info');
+ return;
+ } else {
+ targetPos.material = `${current}, ${matText}`;
+ }
+ }
  saveDraft();
  renderPositions();
- showToast(`Material „${matText}“ in Pos. ${targetIdx + 1} eingefügt.`, 'info');
+ showToast(`Material „${matText}“ eingefügt.`, 'info');
+ });
+
+ const toggle15 = document.getElementById('toggle-round-15');
+ toggle15.checked = Boolean(uiPrefs.roundTo15);
+ toggle15.addEventListener('change', (e) => {
+ uiPrefs.roundTo15 = e.target.checked;
+ savePrefs();
+ renderPositions();
+ showToast(uiPrefs.roundTo15 ? '15-Minuten-Rundung aktiviert.' : 'Minutengenaue Berechnung aktiv.', 'info');
+ });
+
+ const togglePrices = document.getElementById('toggle-show-prices');
+ togglePrices.checked = Boolean(uiPrefs.showPrices);
+ togglePrices.addEventListener('change', (e) => {
+ uiPrefs.showPrices = e.target.checked;
+ savePrefs();
+ renderBillingFields();
+ renderPositions();
+ });
+
+ document.getElementById('btn-apply-travel-flat').addEventListener('click', () => {
+ const flat = Number(masterData.billing?.travelFlat ?? 25);
+ currentReport.billing.travelCost = flat;
+ currentReport.billing.travelKm = '';
+ saveDraft();
+ renderBillingFields();
+ updateTotals();
+ showToast(`Anfahrtspauschale (${formatEuro(flat)}) übernommen.`, 'info');
+ });
+
+ const btnResetCustRate = document.getElementById('btn-reset-customer-rate');
+ if (btnResetCustRate) {
+ btnResetCustRate.addEventListener('click', () => {
+ const defBill = masterData.billing || DEFAULT_BILLING_DATA;
+ const fallbackGeselle = Number(defBill.rates?.geselle ?? defBill.hourlyRate ?? 68);
+ currentReport.billing.hourlyRate = fallbackGeselle;
+ saveDraft();
+ renderBillingFields();
+ renderPositions();
+ showToast(`Standard-Stundensatz (${formatEuro(fallbackGeselle)}/Std.) wiederhergestellt.`, 'info');
+ });
+ }
+
+ document.getElementById('input-bill-travel').addEventListener('input', (e) => {
+ currentReport.billing.travelCost = Number(e.target.value) || 0;
+ saveDraft();
+ updateTotals();
+ });
+
+ document.getElementById('input-bill-km').addEventListener('input', (e) => {
+ const km = Number(e.target.value) || 0;
+ currentReport.billing.travelKm = e.target.value;
+ const kmRate = Number(masterData.billing?.kmRate ?? 0.50);
+ currentReport.billing.travelCost = Number((km * kmRate).toFixed(2));
+ const travelInp = document.getElementById('input-bill-travel');
+ if (travelInp) travelInp.value = currentReport.billing.travelCost || '';
+ saveDraft();
+ updateTotals();
+ });
+
+ document.getElementById('input-bill-material-cost').addEventListener('input', (e) => {
+ currentReport.billing.materialCost = Number(e.target.value) || 0;
+ saveDraft();
+ updateTotals();
  });
 
  document.getElementById('btn-view-cards').addEventListener('click', () => {
@@ -5876,305 +6013,37 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  elTableBody.addEventListener('input', handlePositionInput);
  elTableBody.addEventListener('change', handlePositionInput);
- elTableBody.addEventListener('click', handlePositionClick);
  elViewCardsWrapper.addEventListener('input', handlePositionInput);
  elViewCardsWrapper.addEventListener('change', handlePositionInput);
+ elTableBody.addEventListener('click', handlePositionClick);
  elViewCardsWrapper.addEventListener('click', handlePositionClick);
 
- document.addEventListener('click', (e) => {
- const speechBtn = e.target.closest('button.speech-btn');
- if (speechBtn) {
- const idx = parseInt(speechBtn.dataset.speechIndex, 10);
- const field = speechBtn.dataset.speechField;
- if (!isNaN(idx) && field) {
- toggleSpeechInput(idx, field, speechBtn);
- }
- }
-
- // Unterschrift Bearbeiten ein-/ausschalten
- const toggleSigBtn = e.target.closest('button[data-toggle-sig-edit]');
- if (toggleSigBtn) {
- const role = toggleSigBtn.dataset.toggleSigEdit;
- if (role === 'contractor' || role === 'customer') {
- const nextState = !signatureEditMode[role];
- setSignatureEditMode(role, nextState);
- showToast(
- nextState
- ? 'Unterschriftsfeld aktiviert – Sie können jetzt unterschreiben.'
- : 'Unterschriftsfeld gesperrt.',
- 'info'
- );
- }
+ // Folgetag-Funktion: Übernimmt Kunde, Projekt & Adresse mit neuer Belegnummer für den Folgetag
+ const createNextDayReport = () => {
+ const baseDateStr = currentReport.datum || getTodayISO();
+ const parts = baseDateStr.split('-').map(Number);
+ let nextDateISO = getTodayISO();
+ if (parts.length === 3) {
+ const d = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+ nextDateISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
  }
 
- // Unterschrift löschen
- const clearSigBtn = e.target.closest('button[data-clear-sig]');
- if (clearSigBtn) {
- const role = clearSigBtn.dataset.clearSig;
- if (signaturePads[role]) {
- signaturePads[role].clear();
- showToast('Unterschrift gelöscht.', 'info');
- }
- }
- });
-
- const inpSigPlaceContr = document.getElementById('input-sig-place-contractor');
- const inpSigPlaceCust = document.getElementById('input-sig-place-customer');
- if (inpSigPlaceContr) {
- inpSigPlaceContr.addEventListener('input', () => {
- if (!currentReport.signatures) currentReport.signatures = {};
- currentReport.signatures.contractorPlaceDate = inpSigPlaceContr.value;
- const prtContr = document.getElementById('print-sig-place-contractor');
- if (prtContr) prtContr.textContent = inpSigPlaceContr.value;
- saveDraft();
- });
- }
- if (inpSigPlaceCust) {
- inpSigPlaceCust.addEventListener('input', () => {
- if (!currentReport.signatures) currentReport.signatures = {};
- currentReport.signatures.customerPlaceDate = inpSigPlaceCust.value;
- const prtCust = document.getElementById('print-sig-place-customer');
- if (prtCust) prtCust.textContent = inpSigPlaceCust.value;
- saveDraft();
- });
- }
-
- // Foto-Dokumentation: Zeitstempel & GPS Einstellungen + Kamera / Galerie
- const togglePhotoStamp = document.getElementById('toggle-photo-stamp');
- const togglePhotoGps = document.getElementById('toggle-photo-gps');
- if (togglePhotoStamp) {
- togglePhotoStamp.checked = Boolean(uiPrefs.photoStamp);
- togglePhotoStamp.addEventListener('change', () => {
- uiPrefs.photoStamp = togglePhotoStamp.checked;
- savePrefs();
- showToast(uiPrefs.photoStamp ? 'Zeitstempel auf neuen Fotos aktiv.' : 'Zeitstempel deaktiviert.', 'info');
- });
- }
- if (togglePhotoGps) {
- togglePhotoGps.checked = Boolean(uiPrefs.photoGps);
- togglePhotoGps.addEventListener('change', () => {
- uiPrefs.photoGps = togglePhotoGps.checked;
- savePrefs();
- if (uiPrefs.photoGps) {
- showToast('GPS-Standort wird bei neuen Fotos abgefragt.', 'info');
- }
- });
- }
-
- const inputPhotoCamera = document.getElementById('input-photo-camera');
- const inputPhotoUpload = document.getElementById('input-photo-upload');
- document.getElementById('btn-take-photo').addEventListener('click', () => inputPhotoCamera.click());
- document.getElementById('btn-add-photo').addEventListener('click', () => inputPhotoUpload.click());
-
- const handleIncomingPhotoFiles = async (fileList) => {
- const files = Array.from(fileList || []);
- if (files.length === 0) return;
-
- if (!Array.isArray(currentReport.fotos)) currentReport.fotos = [];
- let addedCount = 0;
-
- const nowStr = formatPhotoTimestamp(new Date());
- let gpsCoords = null;
- if (uiPrefs.photoGps) {
- gpsCoords = await getCurrentPositionOptional(3500);
- }
- const gpsText = gpsCoords ? `${gpsCoords.lat}, ${gpsCoords.lon}` : '';
- let stampText = '';
- if (uiPrefs.photoStamp) {
- stampText = gpsText ? `${nowStr} • GPS ${gpsText}` : nowStr;
- }
-
- for (const file of files) {
- if (!file.type.startsWith('image/')) continue;
- try {
- const compressed = await compressImageFile(file, 800, 0.68, stampText);
- currentReport.fotos.push({
- id: 'foto-' + Math.random().toString(36).substring(2, 9),
- dataUrl: compressed.dataUrl,
- caption: '',
- tag: '',
- timestamp: nowStr,
- gpsText
- });
- addedCount++;
- } catch (err) {
- showToast(`Foto „${file.name}“ konnte nicht verarbeitet werden.`, 'error');
- }
- }
-
- if (addedCount > 0) {
- if (saveDraft()) {
- renderPhotos();
- showToast(`${addedCount} ${addedCount === 1 ? 'Foto' : 'Fotos'} hinzugefügt.`, 'success');
- } else {
- currentReport.fotos.splice(currentReport.fotos.length - addedCount, addedCount);
- renderPhotos();
- }
- }
- };
-
- inputPhotoCamera.addEventListener('change', async (e) => {
- await handleIncomingPhotoFiles(e.target.files);
- inputPhotoCamera.value = '';
- });
-
- inputPhotoUpload.addEventListener('change', async (e) => {
- await handleIncomingPhotoFiles(e.target.files);
- inputPhotoUpload.value = '';
- });
-
- const photosGrid = document.getElementById('photos-grid');
- photosGrid.addEventListener('input', (e) => {
- const target = e.target;
- if (target.dataset.photoCaption === undefined) return;
- const idx = parseInt(target.dataset.photoCaption, 10);
- if (isNaN(idx) || !currentReport.fotos[idx]) return;
-
- currentReport.fotos[idx].caption = target.value;
- autoResizeField(target);
- const mirror = document.getElementById(`print-caption-text-${idx}`);
- if (mirror) mirror.textContent = target.value.trim() || 'Ohne Beschreibung';
- saveDraft();
- });
-
- photosGrid.addEventListener('click', (e) => {
- const tagBtn = e.target.closest('button[data-photo-tag-idx]');
- if (tagBtn) {
- const idx = parseInt(tagBtn.dataset.photoTagIdx, 10);
- const val = tagBtn.dataset.photoTagVal || '';
- if (!isNaN(idx) && currentReport.fotos[idx]) {
- currentReport.fotos[idx].tag = currentReport.fotos[idx].tag === val ? '' : val;
- saveDraft();
- renderPhotos();
- }
- return;
- }
-
- const delBtn = e.target.closest('button[data-photo-delete]');
- if (delBtn) {
- const idx = parseInt(delBtn.dataset.photoDelete, 10);
- if (!isNaN(idx) && currentReport.fotos[idx]) {
- currentReport.fotos.splice(idx, 1);
- saveDraft();
- renderPhotos();
- showToast('Foto entfernt.', 'info');
- }
- return;
- }
-
- const zoomImg = e.target.closest('img[data-photo-zoom]');
- if (zoomImg) {
- const idx = parseInt(zoomImg.dataset.photoZoom, 10);
- const photo = currentReport.fotos[idx];
- if (photo) {
- document.getElementById('lightbox-image').src = photo.dataUrl;
- const tagPrefix = photo.tag ? `[${photo.tag.toUpperCase()}] ` : '';
- const metaSuffix = [photo.timestamp, photo.gpsText ? `GPS: ${photo.gpsText}` : ''].filter(Boolean).join(' • ');
- document.getElementById('lightbox-caption').textContent = `${tagPrefix}${photo.caption || `Foto ${idx + 1}`}${metaSuffix ? `\n${metaSuffix}` : ''}`;
- const lb = document.getElementById('photo-lightbox-modal');
- lb.classList.remove('hidden');
- lb.classList.add('flex');
- }
- }
- });
-
- const closeLightbox = () => {
- const lb = document.getElementById('photo-lightbox-modal');
- lb.classList.add('hidden');
- lb.classList.remove('flex');
- };
- document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
- document.getElementById('photo-lightbox-modal').addEventListener('click', (e) => {
- if (e.target.id === 'photo-lightbox-modal') closeLightbox();
- });
-
- // Word-Export Modal & Optionen
- document.getElementById('btn-export-word').addEventListener('click', openWordExportModal);
- document.getElementById('btn-mobile-word').addEventListener('click', openWordExportModal);
- document.getElementById('close-word-modal-btn').addEventListener('click', closeWordExportModal);
- document.getElementById('cancel-word-modal-btn').addEventListener('click', closeWordExportModal);
- document.getElementById('word-export-modal').addEventListener('click', (e) => {
- if (e.target.id === 'word-export-modal') closeWordExportModal();
- });
- document.getElementById('btn-word-mode-full').addEventListener('click', () => exportToWord('full'));
- document.getElementById('btn-word-mode-duration').addEventListener('click', () => exportToWord('duration_only'));
- document.getElementById('btn-word-mode-none').addEventListener('click', () => exportToWord('none'));
-
- // DIN-A4 Druck Modal & Optionen
- document.getElementById('btn-print').addEventListener('click', openPrintExportModal);
- document.getElementById('close-print-modal-btn').addEventListener('click', closePrintExportModal);
- document.getElementById('cancel-print-modal-btn').addEventListener('click', closePrintExportModal);
- document.getElementById('print-export-modal').addEventListener('click', (e) => {
- if (e.target.id === 'print-export-modal') closePrintExportModal();
- });
- document.getElementById('btn-print-mode-full').addEventListener('click', () => executePrintWithMode('full'));
- document.getElementById('btn-print-mode-duration').addEventListener('click', () => executePrintWithMode('duration_only'));
- document.getElementById('btn-print-mode-none').addEventListener('click', () => executePrintWithMode('none'));
-
- // Teilen-Modal Buttons
- document.getElementById('btn-share-report').addEventListener('click', shareReport);
- document.getElementById('btn-mobile-share').addEventListener('click', shareReport);
- document.getElementById('close-share-modal-btn').addEventListener('click', closeShareModal);
- document.getElementById('share-modal').addEventListener('click', (e) => {
- if (e.target.id === 'share-modal') closeShareModal();
- });
-
- document.getElementById('btn-share-download-photos').addEventListener('click', downloadAllPhotos);
-
- document.getElementById('btn-share-copy').addEventListener('click', async () => {
- const txt = document.getElementById('share-preview-text').value;
- try {
- await navigator.clipboard.writeText(txt);
- showToast('Text in die Zwischenablage kopiert!', 'success');
- } catch (e) {
- document.getElementById('share-preview-text').select();
- document.execCommand('copy');
- showToast('Text kopiert.', 'success');
- }
- });
-
- document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
- const txt = document.getElementById('share-preview-text').value;
- window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
- });
-
- document.getElementById('btn-share-mail').addEventListener('click', () => {
- const txt = document.getElementById('share-preview-text').value;
- const subj = `Leistungsnachweis ${currentReport.id} – ${currentReport.kunde || 'Kunde'}`;
- window.location.href = `mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
- });
-
- // Speichern / Neu / Folgetag / Exporte
- const createNextDayReport = async () => {
- const ok = await showConfirmDialog({
- title: 'Folgetag für diesen Auftrag anlegen?',
- message: 'Kunde, Projekt, Einsatzort und Qualifikation werden in einen neuen Beleg (mit neuer Belegnummer) übernommen.',
- confirmText: 'Folgetag anlegen',
- confirmColor: 'brand'
- });
- if (!ok) return;
-
- const baseDate = currentReport.datum ? new Date(currentReport.datum + 'T12:00:00') : new Date();
- baseDate.setDate(baseDate.getDate() + 1);
- const nextIso = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(2, '0')}-${String(baseDate.getDate()).padStart(2, '0')}`;
- const lastQual = currentReport.positionen?.[0]?.qualifikation || 'geselle';
+ const prevKunde = currentReport.kunde || '';
+ const prevProjekt = currentReport.projekt || '';
+ const prevAdresse = currentReport.adresse || '';
+ const prevRate = currentReport.billing?.hourlyRate;
 
  signatureEditMode.contractor = false;
  signatureEditMode.customer = false;
- const fresh = createEmptyReport(true);
- fresh.kunde = currentReport.kunde || '';
- fresh.projekt = currentReport.projekt || '';
- fresh.adresse = currentReport.adresse || '';
- fresh.datum = nextIso;
- fresh.positionen = [createEmptyPosition('07:30', '12:00', lastQual)];
- fresh.signatures = {
- contractor: '',
- customer: '',
- contractorPlaceDate: buildDefaultSignaturePlaceDate('contractor', fresh),
- customerPlaceDate: buildDefaultSignaturePlaceDate('customer', fresh)
- };
+ currentReport = createEmptyReport(true);
+ currentReport.kunde = prevKunde;
+ currentReport.projekt = prevProjekt;
+ currentReport.adresse = prevAdresse;
+ currentReport.datum = nextDateISO;
+ if (prevRate !== undefined) currentReport.billing.hourlyRate = prevRate;
+ currentReport.signatures.contractorPlaceDate = buildDefaultSignaturePlaceDate('contractor', currentReport);
+ currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
 
- currentReport = fresh;
  activePositionIndex = 0;
  saveDraft();
  renderHeaderFields();
@@ -6183,89 +6052,123 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  renderPhotos();
  renderSignatures();
  updateArchiveBadge();
- showToast(`Folgetag (${formatDateGerman(nextIso)}) als Beleg ${currentReport.id} angelegt.`, 'success');
+ showToast(`Folgetag (${formatDateGerman(nextDateISO)}, Nr. ${currentReport.id}) vorbereitet.`, 'success');
  };
 
+ document.getElementById('btn-next-day-report').addEventListener('click', createNextDayReport);
+ document.getElementById('btn-new-report').addEventListener('click', startNewReport);
  document.getElementById('btn-save-report').addEventListener('click', saveCurrentReport);
  document.getElementById('btn-mobile-save').addEventListener('click', saveCurrentReport);
- document.getElementById('btn-new-report').addEventListener('click', startNewReport);
- document.getElementById('btn-next-day-report').addEventListener('click', createNextDayReport);
- document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
- document.getElementById('btn-export-csv').addEventListener('click', exportToCSV);
+ document.getElementById('btn-export-word').addEventListener('click', exportWord);
+ document.getElementById('btn-mobile-word').addEventListener('click', exportWord);
+ document.getElementById('btn-export-excel').addEventListener('click', exportExcel);
+ document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+ document.getElementById('btn-share-report').addEventListener('click', shareReport);
+ document.getElementById('btn-mobile-share').addEventListener('click', shareReport);
+ document.getElementById('btn-print').addEventListener('click', () => openPrintExportModal());
 
- // Kompakte Mobil-Header-Buttons & Drei-Punkte-Menü
- const btnMobTopNew = document.getElementById('btn-mobile-top-new');
- const btnMobTopHist = document.getElementById('btn-mobile-top-history');
- const btnMobTopSave = document.getElementById('btn-mobile-top-save');
- const btnMobMore = document.getElementById('btn-mobile-more-menu');
+ // Word-Export Modal Events
+ document.getElementById('btn-word-mode-full').addEventListener('click', () => exportWordWithMode('full'));
+ document.getElementById('btn-word-mode-duration').addEventListener('click', () => exportWordWithMode('duration_only'));
+ document.getElementById('btn-word-mode-none').addEventListener('click', () => exportWordWithMode('none'));
+ document.getElementById('close-word-modal-btn').addEventListener('click', closeWordExportModal);
+ document.getElementById('cancel-word-modal-btn').addEventListener('click', closeWordExportModal);
+ document.getElementById('word-export-modal').addEventListener('click', (e) => {
+ if (e.target.id === 'word-export-modal') closeWordExportModal();
+ });
+
+ // DIN-A4 Druck / PDF Modal Events
+ document.getElementById('btn-print-mode-full').addEventListener('click', () => executePrintWithMode('full'));
+ document.getElementById('btn-print-mode-duration').addEventListener('click', () => executePrintWithMode('duration_only'));
+ document.getElementById('btn-print-mode-none').addEventListener('click', () => executePrintWithMode('none'));
+ document.getElementById('close-print-modal-btn').addEventListener('click', closePrintExportModal);
+ document.getElementById('cancel-print-modal-btn').addEventListener('click', closePrintExportModal);
+ document.getElementById('print-export-modal').addEventListener('click', (e) => {
+ if (e.target.id === 'print-export-modal') closePrintExportModal();
+ });
+
+ // Kompakte Mobil-Topbar & Overflow-Menü (< lg)
+ const mobMoreBtn = document.getElementById('btn-mobile-more-menu');
  const mobMoreDropdown = document.getElementById('mobile-more-dropdown');
-
  const closeMobileMoreMenu = () => {
- if (!mobMoreDropdown) return;
- mobMoreDropdown.classList.add('hidden');
- if (btnMobMore) btnMobMore.setAttribute('aria-expanded', 'false');
+ if (mobMoreDropdown) mobMoreDropdown.classList.add('hidden');
+ if (mobMoreBtn) mobMoreBtn.setAttribute('aria-expanded', 'false');
  };
 
- if (btnMobTopNew) btnMobTopNew.addEventListener('click', startNewReport);
- if (btnMobTopSave) btnMobTopSave.addEventListener('click', saveCurrentReport);
- if (btnMobTopHist) {
- btnMobTopHist.addEventListener('click', () => {
- renderHistoryList(document.getElementById('history-search').value);
- document.getElementById('history-drawer').classList.remove('hidden');
- });
- }
-
- if (btnMobMore && mobMoreDropdown) {
- btnMobMore.addEventListener('click', (e) => {
+ if (mobMoreBtn && mobMoreDropdown) {
+ mobMoreBtn.addEventListener('click', (e) => {
  e.stopPropagation();
- const isOpen = !mobMoreDropdown.classList.contains('hidden');
- if (isOpen) {
- closeMobileMoreMenu();
- } else {
+ const isHidden = mobMoreDropdown.classList.contains('hidden');
+ if (isHidden) {
  mobMoreDropdown.classList.remove('hidden');
- btnMobMore.setAttribute('aria-expanded', 'true');
+ mobMoreBtn.setAttribute('aria-expanded', 'true');
  refreshIcons();
+ } else {
+ closeMobileMoreMenu();
+ }
+ });
+
+ document.addEventListener('click', (e) => {
+ if (!mobMoreDropdown.classList.contains('hidden') && !mobMoreDropdown.contains(e.target) && e.target !== mobMoreBtn) {
+ closeMobileMoreMenu();
  }
  });
 
  mobMoreDropdown.addEventListener('click', (e) => {
- const item = e.target.closest('button[data-mobile-menu-action]');
- if (!item) return;
- const act = item.dataset.mobileMenuAction;
+ const actionBtn = e.target.closest('button[data-mobile-menu-action]');
+ if (!actionBtn) return;
+ const act = actionBtn.dataset.mobileMenuAction;
  closeMobileMoreMenu();
-
  if (act === 'next-day') createNextDayReport();
- else if (act === 'masterdata') {
- renderMasterDataUI();
- document.getElementById('masterdata-drawer').classList.remove('hidden');
- } else if (act === 'word') openWordExportModal();
- else if (act === 'excel') exportToExcel();
- else if (act === 'csv') exportToCSV();
+ else if (act === 'masterdata') openMasterDataDrawer('customers');
+ else if (act === 'word') exportWord();
+ else if (act === 'excel') exportExcel();
+ else if (act === 'csv') exportCSV();
  else if (act === 'share') shareReport();
  else if (act === 'print') openPrintExportModal();
  });
+ }
 
- document.addEventListener('click', (e) => {
- if (!mobMoreDropdown.classList.contains('hidden') && !e.target.closest('#mobile-more-dropdown') && !e.target.closest('#btn-mobile-more-menu')) {
- closeMobileMoreMenu();
+ document.getElementById('btn-mobile-top-new').addEventListener('click', startNewReport);
+ document.getElementById('btn-mobile-top-save').addEventListener('click', saveCurrentReport);
+ document.getElementById('btn-mobile-top-history').addEventListener('click', openHistoryDrawer);
+
+ // Teilen-Modal Buttons
+ document.getElementById('close-share-modal-btn').addEventListener('click', closeShareFallbackModal);
+ document.getElementById('btn-share-download-photos').addEventListener('click', downloadAllPhotos);
+ document.getElementById('btn-share-copy').addEventListener('click', async () => {
+ const txt = document.getElementById('share-preview-text').value;
+ try {
+ await navigator.clipboard.writeText(txt);
+ showToast('Zusammenfassung in die Zwischenablage kopiert!', 'success');
+ } catch (e) {
+ document.getElementById('share-preview-text').select();
+ document.execCommand('copy');
+ showToast('Text kopiert.', 'success');
  }
  });
- }
+ document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
+ const txt = document.getElementById('share-preview-text').value;
+ window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+ });
+ document.getElementById('btn-share-mail').addEventListener('click', () => {
+ const txt = document.getElementById('share-preview-text').value;
+ const subject = `Leistungsnachweis ${currentReport.id || ''} - ${currentReport.kunde || 'Kunde'} (${formatDateGerman(currentReport.datum)})`;
+ window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(txt)}`;
+ });
 
- // =========================================================================
- // ARCHIV-DRAWER EVENTS
- // =========================================================================
+ // Drawer 1: Archiv
  const historyDrawer = document.getElementById('history-drawer');
- const openHistory = () => {
+ const openHistoryDrawer = () => {
  renderHistoryList(document.getElementById('history-search').value);
  historyDrawer.classList.remove('hidden');
  };
- const closeHistory = () => historyDrawer.classList.add('hidden');
+ const closeHistoryDrawer = () => historyDrawer.classList.add('hidden');
 
- document.getElementById('btn-open-history').addEventListener('click', openHistory);
- document.getElementById('close-history-btn').addEventListener('click', closeHistory);
- document.getElementById('close-history-footer-btn').addEventListener('click', closeHistory);
- document.getElementById('history-backdrop').addEventListener('click', closeHistory);
+ document.getElementById('btn-open-history').addEventListener('click', openHistoryDrawer);
+ document.getElementById('close-history-btn').addEventListener('click', closeHistoryDrawer);
+ document.getElementById('close-history-footer-btn').addEventListener('click', closeHistoryDrawer);
+ document.getElementById('history-backdrop').addEventListener('click', closeHistoryDrawer);
  document.getElementById('history-search').addEventListener('input', (e) => renderHistoryList(e.target.value));
 
  document.getElementById('history-list').addEventListener('click', async (e) => {
@@ -6277,10 +6180,27 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  if (idx === -1) return;
 
  if (action === 'load') {
+ const loaded = JSON.parse(JSON.stringify(savedReports[idx]));
+ loaded.fotos = Array.isArray(loaded.fotos) ? loaded.fotos : [];
+ loaded.signatures = {
+ contractor: '',
+ customer: '',
+ contractorPlaceDate: buildDefaultSignaturePlaceDate('contractor', loaded),
+ customerPlaceDate: buildDefaultSignaturePlaceDate('customer', loaded),
+ ...(loaded.signatures || {})
+ };
+ const defBill = masterData.billing || DEFAULT_BILLING_DATA;
+ loaded.billing = {
+ hourlyRate: Number(defBill.hourlyRate ?? 68),
+ travelCost: 0,
+ travelKm: '',
+ materialCost: 0,
+ vatRate: Number(defBill.vatRate ?? 19),
+ ...(loaded.billing || {})
+ };
  signatureEditMode.contractor = false;
  signatureEditMode.customer = false;
- currentReport = JSON.parse(JSON.stringify(savedReports[idx]));
- currentReport.fotos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
+ currentReport = loaded;
  activePositionIndex = 0;
  saveDraft();
  renderHeaderFields();
@@ -6289,16 +6209,21 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  renderPhotos();
  renderSignatures();
  updateArchiveBadge();
- closeHistory();
+ closeHistoryDrawer();
  showToast(`Nachweis (${currentReport.id}) geladen.`, 'info');
  } else if (action === 'duplicate') {
- signatureEditMode.contractor = false;
- signatureEditMode.customer = false;
  const copy = JSON.parse(JSON.stringify(savedReports[idx]));
- copy.fotos = Array.isArray(copy.fotos) ? copy.fotos : [];
  copy.id = generateNextDocumentId(true);
  copy.datum = getTodayISO();
- copy.updatedAt = new Date().toISOString();
+ copy.fotos = Array.isArray(copy.fotos) ? copy.fotos : [];
+ copy.signatures = {
+ contractor: '',
+ customer: '',
+ contractorPlaceDate: buildDefaultSignaturePlaceDate('contractor', copy),
+ customerPlaceDate: buildDefaultSignaturePlaceDate('customer', copy)
+ };
+ signatureEditMode.contractor = false;
+ signatureEditMode.customer = false;
  currentReport = copy;
  activePositionIndex = 0;
  saveDraft();
@@ -6308,121 +6233,347 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  renderPhotos();
  renderSignatures();
  updateArchiveBadge();
- closeHistory();
- showToast(`Kopie mit neuer Beleg-Nr. (${copy.id}) erstellt.`, 'success');
+ closeHistoryDrawer();
+ showToast(`Als neuer Nachweis (${copy.id}) dupliziert.`, 'success');
  } else if (action === 'delete') {
  const ok = await showConfirmDialog({
- title: `Nachweis (${id}) löschen?`,
- message: 'Dieser gespeicherte Stundenzettel wird dauerhaft aus dem Archiv entfernt.',
- confirmText: 'Löschen'
+ title: `Nachweis (${id}) endgültig löschen?`,
+ message: 'Dieser gespeicherte Leistungsnachweis wird dauerhaft aus dem Archiv entfernt.',
+ confirmText: 'Endgültig löschen'
  });
  if (!ok) return;
+ const deletedId = savedReports[idx].id;
  savedReports.splice(idx, 1);
- localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports));
+ try { localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports)); } catch (err) {}
  if (window.StundenzettelCloud?.deleteReport) {
- window.StundenzettelCloud.deleteReport(id);
+ window.StundenzettelCloud.deleteReport(deletedId);
  }
  updateArchiveBadge();
  updateStorageQuotaUI();
  renderHistoryList(document.getElementById('history-search').value);
- showToast('Nachweis aus dem Archiv gelöscht.', 'info');
+ showToast('Nachweis gelöscht.', 'info');
  }
  });
 
- // =========================================================================
- // STAMMDATEN & SICHERUNG DRAWER EVENTS
- // =========================================================================
+ // Drawer 2: Stammdaten & Sicherung
  const mdDrawer = document.getElementById('masterdata-drawer');
- const openMasterData = () => {
+ const openMasterDataDrawer = (initialTab = 'customers') => {
  renderMasterDataUI();
+ switchMasterDataTab(initialTab);
  mdDrawer.classList.remove('hidden');
  };
- const closeMasterData = () => mdDrawer.classList.add('hidden');
+ const closeMasterDataDrawer = () => mdDrawer.classList.add('hidden');
 
- document.getElementById('btn-open-masterdata').addEventListener('click', openMasterData);
- document.getElementById('close-masterdata-btn').addEventListener('click', closeMasterData);
- document.getElementById('close-masterdata-footer-btn').addEventListener('click', closeMasterData);
- document.getElementById('masterdata-backdrop').addEventListener('click', closeMasterData);
+ const switchMasterDataTab = (tabName) => {
+ document.querySelectorAll('.md-tab-btn').forEach((btn) => {
+ const isActive = btn.dataset.mdTab === tabName;
+ btn.className = isActive
+ ? 'md-tab-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition-soft'
+ : 'md-tab-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-soft';
+ });
+ document.getElementById('md-panel-customers').classList.toggle('hidden', tabName !== 'customers');
+ document.getElementById('md-panel-projects').classList.toggle('hidden', tabName !== 'projects');
+ document.getElementById('md-panel-company').classList.toggle('hidden', tabName !== 'company');
+ document.getElementById('md-panel-billing').classList.toggle('hidden', tabName !== 'billing');
+ document.getElementById('md-panel-numbering').classList.toggle('hidden', tabName !== 'numbering');
+ document.getElementById('md-panel-backup').classList.toggle('hidden', tabName !== 'backup');
+ if (tabName === 'backup') renderBackupStats();
+ if (tabName === 'company') renderCompanyForm();
+ if (tabName === 'billing') renderBillingSettingsForm();
+ requestAnimationFrame(() => autoResizeAllFields(mdDrawer));
+ };
+
+ document.getElementById('btn-header-logo-click').addEventListener('click', () => openMasterDataDrawer('company'));
+ document.getElementById('btn-open-masterdata').addEventListener('click', () => openMasterDataDrawer('customers'));
+ document.getElementById('close-masterdata-btn').addEventListener('click', closeMasterDataDrawer);
+ document.getElementById('close-masterdata-footer-btn').addEventListener('click', closeMasterDataDrawer);
+ document.getElementById('masterdata-backdrop').addEventListener('click', closeMasterDataDrawer);
 
  document.querySelectorAll('.md-tab-btn').forEach((btn) => {
  btn.addEventListener('click', () => switchMasterDataTab(btn.dataset.mdTab));
  });
 
- // Firmendaten & Logo Formular
- const inpCompLogo = document.getElementById('input-comp-logo');
- document.getElementById('btn-upload-comp-logo').addEventListener('click', () => inpCompLogo.click());
- inpCompLogo.addEventListener('change', async (e) => {
+ document.getElementById('btn-export-masterdata-only').addEventListener('click', exportMasterDataBackup);
+ document.getElementById('btn-export-full-backup').addEventListener('click', exportFullBackup);
+ const backupFileInput = document.getElementById('input-backup-file');
+ document.getElementById('btn-trigger-import-backup').addEventListener('click', () => {
+ backupFileInput.click();
+ });
+ backupFileInput.addEventListener('change', async (e) => {
+ const file = e.target.files?.[0];
+ if (file) {
+ await handleBackupFileImport(file);
+ backupFileInput.value = '';
+ }
+ });
+
+ const resetCustForm = () => {
+ document.getElementById('md-cust-id').value = '';
+ document.getElementById('md-cust-name').value = '';
+ document.getElementById('md-cust-default-proj').value = '';
+ const addrInp = document.getElementById('md-cust-address');
+ addrInp.value = '';
+ autoResizeField(addrInp);
+ document.getElementById('md-cust-rate').value = '';
+ document.getElementById('md-cust-note').value = '';
+ document.getElementById('md-cust-form-title').textContent = 'Neuen Kunden anlegen';
+ document.getElementById('md-cust-submit-label').textContent = 'Kunde speichern';
+ document.getElementById('btn-md-cust-cancel-edit').classList.add('hidden');
+ };
+
+ document.getElementById('md-cust-address').addEventListener('input', (e) => autoResizeField(e.target));
+ document.getElementById('md-proj-address').addEventListener('input', (e) => autoResizeField(e.target));
+
+ document.getElementById('btn-md-cust-cancel-edit').addEventListener('click', resetCustForm);
+
+ document.getElementById('form-md-customer').addEventListener('submit', (e) => {
+ e.preventDefault();
+ const editId = document.getElementById('md-cust-id').value;
+ const name = document.getElementById('md-cust-name').value.trim();
+ const defaultProject = document.getElementById('md-cust-default-proj').value.trim();
+ const address = document.getElementById('md-cust-address').value.trim();
+ const rateRaw = document.getElementById('md-cust-rate').value.trim();
+ const hourlyRate = rateRaw !== '' && !isNaN(Number(rateRaw)) ? Number(rateRaw) : '';
+ const note = document.getElementById('md-cust-note').value.trim();
+ if (!name) return;
+
+ if (editId) {
+ const c = masterData.customers.find((item) => item.id === editId);
+ if (c) {
+ c.name = name;
+ c.defaultProject = defaultProject;
+ c.address = address;
+ c.hourlyRate = hourlyRate;
+ c.note = note;
+ }
+ showToast(`Kunde „${name}“ aktualisiert.`, 'success');
+ } else {
+ masterData.customers.unshift({
+ id: 'cust-' + Date.now().toString(36),
+ name,
+ defaultProject,
+ address,
+ hourlyRate,
+ note
+ });
+ showToast(`Kunde „${name}“ gespeichert.`, 'success');
+ }
+ saveMasterData();
+ resetCustForm();
+ renderMasterDataUI();
+ });
+
+ document.getElementById('md-cust-search').addEventListener('input', (e) => renderCustomerMasterList(e.target.value));
+
+ document.getElementById('md-customer-list').addEventListener('click', async (e) => {
+ const btn = e.target.closest('button[data-md-cust-action]');
+ if (!btn) return;
+ const action = btn.dataset.mdCustAction;
+ const id = btn.dataset.id;
+ const idx = masterData.customers.findIndex((c) => c.id === id);
+ if (idx === -1) return;
+ const cust = masterData.customers[idx];
+
+ if (action === 'use') {
+ currentReport.kunde = cust.name;
+ if (cust.address) currentReport.adresse = cust.address;
+ if (cust.defaultProject) currentReport.projekt = cust.defaultProject;
+ if (cust.hourlyRate !== undefined && cust.hourlyRate !== '' && !isNaN(Number(cust.hourlyRate))) {
+ if (!currentReport.billing) currentReport.billing = {};
+ currentReport.billing.hourlyRate = Number(cust.hourlyRate);
+ }
+ if (currentReport.signatures) {
+ currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
+ renderSignatures();
+ }
+ saveDraft();
+ renderHeaderFields();
+ renderBillingFields();
+ renderPositions();
+ renderDatalists();
+ closeMasterDataDrawer();
+ showToast(`Kunde „${cust.name}“ übernommen.`, 'success');
+ } else if (action === 'edit') {
+ document.getElementById('md-cust-id').value = cust.id;
+ document.getElementById('md-cust-name').value = cust.name;
+ document.getElementById('md-cust-default-proj').value = cust.defaultProject || '';
+ const addrInp = document.getElementById('md-cust-address');
+ addrInp.value = cust.address || '';
+ autoResizeField(addrInp);
+ document.getElementById('md-cust-rate').value = cust.hourlyRate ?? '';
+ document.getElementById('md-cust-note').value = cust.note || '';
+ document.getElementById('md-cust-form-title').textContent = 'Kunde bearbeiten';
+ document.getElementById('md-cust-submit-label').textContent = 'Änderungen speichern';
+ document.getElementById('btn-md-cust-cancel-edit').classList.remove('hidden');
+ } else if (action === 'delete') {
+ const ok = await showConfirmDialog({
+ title: `Kunde „${cust.name}“ löschen?`,
+ message: 'Der Kunde wird aus den Stammdaten entfernt. Bestehende Stundenzettel bleiben unverändert.',
+ confirmText: 'Löschen'
+ });
+ if (!ok) return;
+ masterData.customers.splice(idx, 1);
+ saveMasterData();
+ renderMasterDataUI();
+ showToast('Kunde entfernt.', 'info');
+ }
+ });
+
+ const resetProjForm = () => {
+ document.getElementById('md-proj-id').value = '';
+ document.getElementById('md-proj-name').value = '';
+ document.getElementById('md-proj-customer').value = '';
+ const addrInp = document.getElementById('md-proj-address');
+ addrInp.value = '';
+ autoResizeField(addrInp);
+ document.getElementById('md-proj-form-title').textContent = 'Neues Projekt anlegen';
+ document.getElementById('md-proj-submit-label').textContent = 'Projekt speichern';
+ document.getElementById('btn-md-proj-cancel-edit').classList.add('hidden');
+ };
+
+ document.getElementById('btn-md-proj-cancel-edit').addEventListener('click', resetProjForm);
+
+ document.getElementById('form-md-project').addEventListener('submit', (e) => {
+ e.preventDefault();
+ const editId = document.getElementById('md-proj-id').value;
+ const name = document.getElementById('md-proj-name').value.trim();
+ const customerName = document.getElementById('md-proj-customer').value.trim();
+ const address = document.getElementById('md-proj-address').value.trim();
+ if (!name) return;
+
+ if (editId) {
+ const p = masterData.projects.find((item) => item.id === editId);
+ if (p) {
+ p.name = name;
+ p.customerName = customerName;
+ p.address = address;
+ }
+ showToast(`Projekt „${name}“ aktualisiert.`, 'success');
+ } else {
+ masterData.projects.unshift({
+ id: 'proj-' + Date.now().toString(36),
+ name,
+ customerName,
+ address
+ });
+ showToast(`Projekt „${name}“ gespeichert.`, 'success');
+ }
+ saveMasterData();
+ resetProjForm();
+ renderMasterDataUI();
+ });
+
+ document.getElementById('md-proj-search').addEventListener('input', (e) => renderProjectMasterList(e.target.value));
+
+ document.getElementById('md-project-list').addEventListener('click', async (e) => {
+ const btn = e.target.closest('button[data-md-proj-action]');
+ if (!btn) return;
+ const action = btn.dataset.mdProjAction;
+ const id = btn.dataset.id;
+ const idx = masterData.projects.findIndex((p) => p.id === id);
+ if (idx === -1) return;
+ const proj = masterData.projects[idx];
+
+ if (action === 'use') {
+ currentReport.projekt = proj.name;
+ if (proj.customerName) currentReport.kunde = proj.customerName;
+ if (proj.address) {
+ currentReport.adresse = proj.address;
+ } else if (proj.customerName) {
+ const c = masterData.customers.find((item) => item.name.toLowerCase() === proj.customerName.toLowerCase());
+ if (c && c.address) currentReport.adresse = c.address;
+ }
+ if (currentReport.signatures) {
+ currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
+ renderSignatures();
+ }
+ saveDraft();
+ renderHeaderFields();
+ renderDatalists();
+ closeMasterDataDrawer();
+ showToast(`Projekt „${proj.name}“ übernommen.`, 'success');
+ } else if (action === 'edit') {
+ document.getElementById('md-proj-id').value = proj.id;
+ document.getElementById('md-proj-name').value = proj.name;
+ document.getElementById('md-proj-customer').value = proj.customerName || '';
+ const addrInp = document.getElementById('md-proj-address');
+ addrInp.value = proj.address || '';
+ autoResizeField(addrInp);
+ document.getElementById('md-proj-form-title').textContent = 'Projekt bearbeiten';
+ document.getElementById('md-proj-submit-label').textContent = 'Änderungen speichern';
+ document.getElementById('btn-md-proj-cancel-edit').classList.remove('hidden');
+ } else if (action === 'delete') {
+ const ok = await showConfirmDialog({
+ title: `Projekt „${proj.name}“ löschen?`,
+ message: 'Das Projekt wird aus den Stammdaten entfernt.',
+ confirmText: 'Löschen'
+ });
+ if (!ok) return;
+ masterData.projects.splice(idx, 1);
+ saveMasterData();
+ renderMasterDataUI();
+ showToast('Projekt entfernt.', 'info');
+ }
+ });
+
+ // Tab Firma & Logo Events
+ const compLogoInput = document.getElementById('input-comp-logo');
+ document.getElementById('btn-upload-comp-logo').addEventListener('click', () => {
+ compLogoInput.click();
+ });
+ compLogoInput.addEventListener('change', async (e) => {
  const file = e.target.files?.[0];
  if (!file) return;
  try {
- const reader = new FileReader();
- reader.onload = (ev) => {
- const img = new Image();
- img.onload = () => {
- const maxW = 360;
- let w = img.width || 200;
- let h = img.height || 100;
- if (w > maxW) {
- h = Math.round((h * maxW) / w);
- w = maxW;
- }
- const c = document.createElement('canvas');
- c.width = w;
- c.height = h;
- const ctx = c.getContext('2d');
- ctx.drawImage(img, 0, 0, w, h);
- masterData.company.logoDataUrl = c.toDataURL('image/png');
+ const compressed = await compressImageFile(file, 360, 0.85, '');
+ if (!masterData.company) masterData.company = { ...DEFAULT_COMPANY_DATA };
+ masterData.company.logoDataUrl = compressed.dataUrl;
  saveMasterData();
- renderCompanyBranding();
  renderCompanyForm();
- showToast('Firmenlogo gespeichert.', 'success');
- };
- img.src = ev.target.result;
- };
- reader.readAsDataURL(file);
+ renderCompanyBranding();
+ showToast('Firmenlogo aktualisiert.', 'success');
  } catch (err) {
  showToast('Logo konnte nicht geladen werden.', 'error');
  }
- inpCompLogo.value = '';
+ compLogoInput.value = '';
  });
 
  document.getElementById('btn-reset-comp-logo').addEventListener('click', () => {
+ if (!masterData.company) masterData.company = { ...DEFAULT_COMPANY_DATA };
  masterData.company.logoDataUrl = '';
  saveMasterData();
- renderCompanyBranding();
  renderCompanyForm();
- showToast('Standard-Schreinerei-Signet wiederhergestellt.', 'info');
+ renderCompanyBranding();
+ showToast('Standard-Signet wiederhergestellt.', 'info');
+ });
+
+ document.getElementById('btn-restore-felten-defaults').addEventListener('click', () => {
+ const existingLogo = masterData.company?.logoDataUrl || '';
+ masterData.company = { ...DEFAULT_COMPANY_DATA, logoDataUrl: existingLogo };
+ saveMasterData();
+ renderCompanyForm();
+ renderCompanyBranding();
+ showToast('Firmendaten „Schreinerei Edwin Felten“ wiederhergestellt.', 'info');
  });
 
  document.getElementById('form-md-company').addEventListener('submit', (e) => {
  e.preventDefault();
- const name = document.getElementById('comp-name').value.trim();
- if (!name) return;
+ const existingLogo = masterData.company?.logoDataUrl || '';
  masterData.company = {
- ...masterData.company,
- name,
+ name: document.getElementById('comp-name').value.trim() || DEFAULT_COMPANY_DATA.name,
  street: document.getElementById('comp-street').value.trim(),
  city: document.getElementById('comp-city').value.trim(),
  phone: document.getElementById('comp-phone').value.trim(),
  mobile: document.getElementById('comp-mobile').value.trim(),
  email: document.getElementById('comp-email').value.trim(),
- extra: document.getElementById('comp-extra').value.trim()
+ extra: document.getElementById('comp-extra').value.trim(),
+ logoDataUrl: existingLogo
  };
  saveMasterData();
  renderCompanyBranding();
  showToast('Firmendaten gespeichert.', 'success');
  });
 
- document.getElementById('btn-restore-felten-defaults').addEventListener('click', () => {
- const keepLogo = masterData.company?.logoDataUrl || '';
- masterData.company = { ...DEFAULT_COMPANY_DATA, logoDataUrl: keepLogo };
- saveMasterData();
- renderCompanyBranding();
- renderCompanyForm();
- showToast('Standarddaten (Schreinerei Edwin Felten) wiederhergestellt.', 'info');
- });
-
- // Stundensätze nach Qualifikation & Abrechnung Formular
  document.getElementById('form-md-billing').addEventListener('submit', (e) => {
  e.preventDefault();
  const rateMeister = Number(document.getElementById('bill-rate-meister').value) || 0;
@@ -6453,209 +6604,12 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  saveDraft();
  renderBillingFields();
  renderPositions();
- showToast('Verrechnungssätze nach Qualifikation gespeichert.', 'success');
- });
-
- document.getElementById('md-cust-address').addEventListener('input', (e) => autoResizeField(e.target));
- document.getElementById('md-proj-address').addEventListener('input', (e) => autoResizeField(e.target));
-
- const resetCustomerForm = () => {
- document.getElementById('md-cust-id').value = '';
- document.getElementById('md-cust-name').value = '';
- document.getElementById('md-cust-default-proj').value = '';
- const addrEl = document.getElementById('md-cust-address');
- addrEl.value = '';
- addrEl.style.height = 'auto';
- document.getElementById('md-cust-rate').value = '';
- document.getElementById('md-cust-note').value = '';
- document.getElementById('md-cust-form-title').textContent = 'Neuen Kunden anlegen';
- document.getElementById('md-cust-submit-label').textContent = 'Kunde speichern';
- document.getElementById('btn-md-cust-cancel-edit').classList.add('hidden');
- };
-
- document.getElementById('btn-md-cust-cancel-edit').addEventListener('click', resetCustomerForm);
-
- document.getElementById('form-md-customer').addEventListener('submit', (e) => {
- e.preventDefault();
- const id = document.getElementById('md-cust-id').value;
- const name = document.getElementById('md-cust-name').value.trim();
- if (!name) return;
-
- const entry = {
- id: id || 'cust-' + Date.now().toString(36),
- name,
- defaultProject: document.getElementById('md-cust-default-proj').value.trim(),
- address: document.getElementById('md-cust-address').value.trim(),
- hourlyRate: document.getElementById('md-cust-rate').value.trim(),
- note: document.getElementById('md-cust-note').value.trim()
- };
-
- if (id) {
- const idx = masterData.customers.findIndex((c) => c.id === id);
- if (idx >= 0) masterData.customers[idx] = entry;
- showToast('Kundendaten aktualisiert.', 'success');
- } else {
- masterData.customers.unshift(entry);
- showToast(`Kunde „${name}“ angelegt.`, 'success');
- }
-
- saveMasterData();
- resetCustomerForm();
- renderMasterDataUI();
- });
-
- document.getElementById('md-cust-search').addEventListener('input', (e) => renderCustomerMasterList(e.target.value));
-
- document.getElementById('md-customer-list').addEventListener('click', async (e) => {
- const btn = e.target.closest('button[data-md-cust-action]');
- if (!btn) return;
- const action = btn.dataset.mdCustAction;
- const id = btn.dataset.id;
- const idx = masterData.customers.findIndex((c) => c.id === id);
- if (idx === -1) return;
- const cust = masterData.customers[idx];
-
- if (action === 'use') {
- currentReport.kunde = cust.name;
- if (cust.address) currentReport.adresse = cust.address;
- if (cust.defaultProject) currentReport.projekt = cust.defaultProject;
- if (cust.hourlyRate !== undefined && cust.hourlyRate !== '' && !isNaN(Number(cust.hourlyRate))) {
- if (!currentReport.billing) currentReport.billing = {};
- currentReport.billing.hourlyRate = Number(cust.hourlyRate);
- }
- if (currentReport.signatures) {
- currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
- }
- saveDraft();
- renderHeaderFields();
- renderBillingFields();
- renderPositions();
- renderSignatures();
- renderDatalists();
- closeMasterData();
- showToast(`Kunde „${cust.name}“ übernommen.`, 'success');
- } else if (action === 'edit') {
- document.getElementById('md-cust-id').value = cust.id;
- document.getElementById('md-cust-name').value = cust.name;
- document.getElementById('md-cust-default-proj').value = cust.defaultProject || '';
- const addrEl = document.getElementById('md-cust-address');
- addrEl.value = cust.address || '';
- autoResizeField(addrEl);
- document.getElementById('md-cust-rate').value = cust.hourlyRate ?? '';
- document.getElementById('md-cust-note').value = cust.note || '';
- document.getElementById('md-cust-form-title').textContent = 'Kunde bearbeiten';
- document.getElementById('md-cust-submit-label').textContent = 'Änderungen speichern';
- document.getElementById('btn-md-cust-cancel-edit').classList.remove('hidden');
- } else if (action === 'delete') {
- const ok = await showConfirmDialog({
- title: `Kunde „${cust.name}“ löschen?`,
- message: 'Der Kunde wird aus den Stammdaten entfernt. Bereits gespeicherte Nachweise bleiben unverändert.',
- confirmText: 'Löschen'
- });
- if (!ok) return;
- masterData.customers.splice(idx, 1);
- saveMasterData();
- renderMasterDataUI();
- showToast('Kunde aus Stammdaten entfernt.', 'info');
- }
- });
-
- const resetProjectForm = () => {
- document.getElementById('md-proj-id').value = '';
- document.getElementById('md-proj-name').value = '';
- document.getElementById('md-proj-customer').value = '';
- const addrEl = document.getElementById('md-proj-address');
- addrEl.value = '';
- addrEl.style.height = 'auto';
- document.getElementById('md-proj-form-title').textContent = 'Neues Projekt anlegen';
- document.getElementById('md-proj-submit-label').textContent = 'Projekt speichern';
- document.getElementById('btn-md-proj-cancel-edit').classList.add('hidden');
- };
-
- document.getElementById('btn-md-proj-cancel-edit').addEventListener('click', resetProjectForm);
-
- document.getElementById('form-md-project').addEventListener('submit', (e) => {
- e.preventDefault();
- const id = document.getElementById('md-proj-id').value;
- const name = document.getElementById('md-proj-name').value.trim();
- if (!name) return;
-
- const entry = {
- id: id || 'proj-' + Date.now().toString(36),
- name,
- customerName: document.getElementById('md-proj-customer').value.trim(),
- address: document.getElementById('md-proj-address').value.trim()
- };
-
- if (id) {
- const idx = masterData.projects.findIndex((p) => p.id === id);
- if (idx >= 0) masterData.projects[idx] = entry;
- showToast('Projektdaten aktualisiert.', 'success');
- } else {
- masterData.projects.unshift(entry);
- showToast(`Projekt „${name}“ angelegt.`, 'success');
- }
-
- saveMasterData();
- resetProjectForm();
- renderMasterDataUI();
- });
-
- document.getElementById('md-proj-search').addEventListener('input', (e) => renderProjectMasterList(e.target.value));
-
- document.getElementById('md-project-list').addEventListener('click', async (e) => {
- const btn = e.target.closest('button[data-md-proj-action]');
- if (!btn) return;
- const action = btn.dataset.mdProjAction;
- const id = btn.dataset.id;
- const idx = masterData.projects.findIndex((p) => p.id === id);
- if (idx === -1) return;
- const proj = masterData.projects[idx];
-
- if (action === 'use') {
- currentReport.projekt = proj.name;
- if (proj.customerName) currentReport.kunde = proj.customerName;
- if (proj.address) {
- currentReport.adresse = proj.address;
- } else if (proj.customerName) {
- const cust = masterData.customers.find((c) => c.name.toLowerCase() === proj.customerName.toLowerCase());
- if (cust && cust.address) currentReport.adresse = cust.address;
- }
- if (currentReport.signatures) {
- currentReport.signatures.customerPlaceDate = buildDefaultSignaturePlaceDate('customer', currentReport);
- }
- saveDraft();
- renderHeaderFields();
- renderSignatures();
- renderDatalists();
- closeMasterData();
- showToast(`Projekt „${proj.name}“ übernommen.`, 'success');
- } else if (action === 'edit') {
- document.getElementById('md-proj-id').value = proj.id;
- document.getElementById('md-proj-name').value = proj.name;
- document.getElementById('md-proj-customer').value = proj.customerName || '';
- const addrEl = document.getElementById('md-proj-address');
- addrEl.value = proj.address || '';
- autoResizeField(addrEl);
- document.getElementById('md-proj-form-title').textContent = 'Projekt bearbeiten';
- document.getElementById('md-proj-submit-label').textContent = 'Änderungen speichern';
- document.getElementById('btn-md-proj-cancel-edit').classList.remove('hidden');
- } else if (action === 'delete') {
- const ok = await showConfirmDialog({
- title: `Projekt „${proj.name}“ löschen?`,
- message: 'Das Projekt wird aus den Stammdaten entfernt.',
- confirmText: 'Löschen'
- });
- if (!ok) return;
- masterData.projects.splice(idx, 1);
- saveMasterData();
- renderMasterDataUI();
- showToast('Projekt entfernt.', 'info');
- }
+ showToast('Qualifikations-Stundensätze & Abrechnungsdaten gespeichert.', 'success');
  });
 
  ['num-prefix', 'num-next', 'num-pad'].forEach((id) => {
  document.getElementById(id).addEventListener('input', updateNumberingPreview);
+ document.getElementById(id).addEventListener('change', updateNumberingPreview);
  });
 
  document.getElementById('btn-save-numbering').addEventListener('click', () => {
@@ -6663,6 +6617,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  masterData.numbering.nextNumber = Math.max(1, parseInt(document.getElementById('num-next').value, 10) || 1);
  masterData.numbering.padLength = Math.max(1, parseInt(document.getElementById('num-pad').value, 10) || 3);
  saveMasterData();
+ renderNumberingSettings();
  showToast('Belegnummern-Einstellungen gespeichert.', 'success');
  });
 
@@ -6671,47 +6626,32 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  masterData.numbering.nextNumber = Math.max(1, parseInt(document.getElementById('num-next').value, 10) || 1);
  masterData.numbering.padLength = Math.max(1, parseInt(document.getElementById('num-pad').value, 10) || 3);
 
- currentReport.id = generateNextDocumentId(true);
+ const newId = generateNextDocumentId(true);
+ currentReport.id = newId;
  saveDraft();
  renderHeaderFields();
  renderNumberingSettings();
  updateArchiveBadge();
- showToast(`Belegnummer ${currentReport.id} auf aktuellen Nachweis angewendet.`, 'success');
- });
-
- document.getElementById('btn-export-masterdata-only').addEventListener('click', exportMasterDataBackup);
- document.getElementById('btn-export-full-backup').addEventListener('click', exportFullBackup);
-
- const inputBackupFile = document.getElementById('input-backup-file');
- document.getElementById('btn-trigger-import-backup').addEventListener('click', () => {
- inputBackupFile.value = '';
- inputBackupFile.click();
- });
- inputBackupFile.addEventListener('change', (e) => {
- if (e.target.files && e.target.files[0]) {
- handleBackupFileImport(e.target.files[0]);
- }
+ showToast(`Belegnummer „${newId}“ übernommen.`, 'success');
  });
 
  document.addEventListener('keydown', (e) => {
  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
  e.preventDefault();
  saveCurrentReport();
- } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+ }
+ if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
  e.preventDefault();
  addNewPosition();
- } else if (e.key === 'Escape') {
- closeHistory();
- closeMasterData();
- closeShareModal();
+ }
+ if (e.key === 'Escape') {
+ closeLightbox();
+ closeShareFallbackModal();
  closeWordExportModal();
  closePrintExportModal();
- closeLightbox();
+ closeHistoryDrawer();
+ closeMasterDataDrawer();
  }
- });
-
- window.addEventListener('beforeprint', () => {
- syncHeaderPrintMirrors();
  });
  }
 
@@ -6730,91 +6670,108 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  renderSignatures();
  updateArchiveBadge();
  updateStorageQuotaUI();
+ setupSpeechRecognition();
  bindEvents();
  refreshIcons();
-
- window.addEventListener('resize', () => {
- if (signaturePads.contractor) signaturePads.contractor.handleViewportResize();
- if (signaturePads.customer) signaturePads.customer.handleViewportResize();
- });
  }
 
- // =========================================================================
- // CLOUD-SYNC BRIDGE (FÜR MODULARES FIREBASE SCRIPT)
- // =========================================================================
+ // Schnittstelle für Firebase Cloud-Synchronisation bereitstellen
  window.StundenzettelApp = {
  getReports: () => savedReports,
  getMasterData: () => masterData,
  getSavedTerms: () => savedTerms,
- applyCloudState: (cloudReports, cloudMasterData, cloudTerms) => {
- let reportsUpdated = false;
- if (Array.isArray(cloudReports)) {
+ applyCloudState: ({ reports, masterData: cloudMd, savedTerms: cloudTerms }) => {
+ let changed = false;
+
+ if (Array.isArray(reports)) {
  const localMap = new Map(savedReports.map((r) => [r.id, r]));
- cloudReports.forEach((cr) => {
+ let currentReportUpdatedFromCloud = false;
+
+ reports.forEach((cr) => {
  if (!cr || !cr.id) return;
  const lr = localMap.get(cr.id);
- const cTime = cr.updatedAt ? new Date(cr.updatedAt).getTime() : 0;
- const lTime = lr?.updatedAt ? new Date(lr.updatedAt).getTime() : 0;
- if (!lr || cTime >= lTime) {
+ const cTime = new Date(cr.updatedAt || 0).getTime();
+ const lTime = lr ? new Date(lr.updatedAt || 0).getTime() : -1;
+ if (!lr || cTime > lTime) {
  localMap.set(cr.id, {
  ...cr,
  fotos: Array.isArray(cr.fotos) ? cr.fotos : []
  });
- reportsUpdated = true;
+ changed = true;
+
+ if (currentReport && currentReport.id === cr.id) {
+ const curDraftTime = new Date(currentReport.updatedAt || 0).getTime();
+ if (cTime > curDraftTime) {
+ const defBill = masterData.billing || DEFAULT_BILLING_DATA;
+ currentReport = {
+ ...cr,
+ fotos: Array.isArray(cr.fotos) ? cr.fotos : [],
+ signatures: {
+ contractor: '',
+ customer: '',
+ contractorPlaceDate: buildDefaultSignaturePlaceDate('contractor', cr),
+ customerPlaceDate: buildDefaultSignaturePlaceDate('customer', cr),
+ ...(cr.signatures || {})
+ },
+ billing: {
+ hourlyRate: Number(defBill.hourlyRate ?? 68),
+ travelCost: 0,
+ travelKm: '',
+ materialCost: 0,
+ vatRate: Number(defBill.vatRate ?? 19),
+ ...(cr.billing || {})
+ }
+ };
+ currentReportUpdatedFromCloud = true;
+ }
+ }
  }
  });
- if (reportsUpdated) {
- savedReports = Array.from(localMap.values()).sort((a, b) => {
- const tA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
- const tB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
- return tB - tA;
- });
- try {
- localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports));
- } catch (e) {}
+ if (changed) {
+ savedReports = Array.from(localMap.values()).sort((a, b) =>
+ (b.datum || '').localeCompare(a.datum || '') || (b.id || '').localeCompare(a.id || '')
+ );
+ try { localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports)); } catch (e) {}
  updateArchiveBadge();
  updateStorageQuotaUI();
- const histDrawer = document.getElementById('history-drawer');
- if (histDrawer && !histDrawer.classList.contains('hidden')) {
- renderHistoryList(document.getElementById('history-search')?.value || '');
+ if (!document.getElementById('history-drawer').classList.contains('hidden')) {
+ renderHistoryList(document.getElementById('history-search').value);
+ }
+ if (currentReportUpdatedFromCloud) {
+ saveDraft();
+ renderHeaderFields();
+ renderBillingFields();
+ renderPositions();
+ renderPhotos();
+ renderSignatures();
  }
  }
  }
 
- if (cloudMasterData && typeof cloudMasterData === 'object') {
- const localMdTime = masterData.updatedAt ? new Date(masterData.updatedAt).getTime() : 0;
- const cloudMdTime = cloudMasterData.updatedAt ? new Date(cloudMasterData.updatedAt).getTime() : 0;
- if (cloudMdTime > localMdTime) {
+ if (cloudMd && typeof cloudMd === 'object') {
+ const cMdTime = new Date(cloudMd.updatedAt || 0).getTime();
+ const lMdTime = new Date(masterData.updatedAt || 0).getTime();
+ if (cMdTime > lMdTime) {
  masterData = {
- company: { ...DEFAULT_COMPANY_DATA, ...(cloudMasterData.company || {}) },
+ company: { ...DEFAULT_COMPANY_DATA, ...(cloudMd.company || {}) },
  billing: {
  ...DEFAULT_BILLING_DATA,
- ...(cloudMasterData.billing || {}),
- rates: {
- ...DEFAULT_BILLING_DATA.rates,
- ...(cloudMasterData.billing?.rates || {})
- }
+ ...(cloudMd.billing || {}),
+ rates: { ...DEFAULT_BILLING_DATA.rates, ...(cloudMd.billing?.rates || {}) }
  },
- customers: Array.isArray(cloudMasterData.customers) ? cloudMasterData.customers : masterData.customers,
- projects: Array.isArray(cloudMasterData.projects) ? cloudMasterData.projects : masterData.projects,
+ customers: Array.isArray(cloudMd.customers) ? cloudMd.customers : [],
+ projects: Array.isArray(cloudMd.projects) ? cloudMd.projects : [],
  numbering: {
- prefix: cloudMasterData.numbering?.prefix ?? masterData.numbering.prefix,
- nextNumber: Math.max(masterData.numbering.nextNumber || 1, cloudMasterData.numbering?.nextNumber || 1),
- padLength: cloudMasterData.numbering?.padLength ?? masterData.numbering.padLength
+ prefix: cloudMd.numbering?.prefix ?? `${new Date().getFullYear()}-`,
+ nextNumber: Math.max(masterData.numbering?.nextNumber || 1, cloudMd.numbering?.nextNumber || 1),
+ padLength: cloudMd.numbering?.padLength ?? 3
  },
- updatedAt: cloudMasterData.updatedAt
+ updatedAt: cloudMd.updatedAt
  };
- try {
- localStorage.setItem(STORAGE_KEY_MASTERDATA, JSON.stringify(masterData));
- } catch (e) {}
- renderDatalists();
+ saveMasterData(true);
  renderCompanyBranding();
  renderBillingFields();
  renderPositions();
- const mdDrawer = document.getElementById('masterdata-drawer');
- if (mdDrawer && !mdDrawer.classList.contains('hidden')) {
- renderMasterDataUI();
- }
  }
  }
 
@@ -6824,9 +6781,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  savedTerms[k] = Array.from(new Set([...savedTerms[k], ...cloudTerms[k]]));
  }
  });
- try {
- localStorage.setItem(STORAGE_KEY_HISTORY_TERMS, JSON.stringify(savedTerms));
- } catch (e) {}
+ try { localStorage.setItem(STORAGE_KEY_HISTORY_TERMS, JSON.stringify(savedTerms)); } catch (e) {}
  renderDatalists();
  }
  }
@@ -6836,24 +6791,23 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  })();
  </script>
 
- <!-- Firebase Realtime Cloud-Sync (Firestore + Anonyme Authentifizierung) -->
+ <!-- ========================================================================= -->
+ <!-- FIREBASE CLOUD-SYNCHRONISATION (FIRESTORE)                                -->
+ <!-- ========================================================================= -->
  <script type="module">
- import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
- import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
  import {
  getFirestore,
- collection,
  doc,
  setDoc,
  deleteDoc,
- getDocs,
+ collection,
  onSnapshot,
  enableIndexedDbPersistence
- } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+ } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
- // =========================================================================
- // FIREBASE KONFIGURATION (HIER EIGENE PROJEKTDATEN EINTRAGEN)
- // =========================================================================
+ // WICHTIG: Trage hier deine eigenen Firebase-Projektdaten aus der Firebase Console ein
+ // (Projekteinstellungen -> Meine Apps -> Web-App -> firebaseConfig)
  const firebaseConfig = {
  apiKey: "DEIN_API_KEY",
  authDomain: "DEIN_PROJEKT.firebaseapp.com",
@@ -6863,154 +6817,146 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  appId: "DEINE_APP_ID"
  };
 
- // Mandanten-Schlüssel (alle Geräte mit demselben Schlüssel teilen denselben Cloud-Bestand)
- const WORKSPACE_ID = 'schreinerei-edwin-felten-v1';
+ // Mandanten-Schlüssel (damit alle Geräte der Schreinerei auf denselben Cloud-Bestand zugreifen)
+ const TENANT_ID = "schreinerei_edwin_felten_v1";
 
- const badgeEl = document.getElementById('cloud-sync-badge');
- const dotEl = document.getElementById('cloud-sync-dot');
- const textEl = document.getElementById('cloud-sync-text');
+ const badgeEl = document.getElementById("cloud-sync-badge");
+ const dotEl = document.getElementById("cloud-sync-dot");
+ const textEl = document.getElementById("cloud-sync-text");
 
  function setSyncStatus(state, label) {
  if (!badgeEl || !dotEl || !textEl) return;
  textEl.textContent = label;
- if (state === 'online') {
- badgeEl.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-soft';
- dotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
- } else if (state === 'syncing') {
- badgeEl.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200 transition-soft';
- dotEl.className = 'w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse';
- } else if (state === 'local') {
- badgeEl.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 transition-soft';
- dotEl.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+ if (state === "online") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+ } else if (state === "syncing") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-brand-600 animate-ping";
+ } else if (state === "unconfigured") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-slate-400";
  } else {
- badgeEl.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 transition-soft';
- dotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
  }
  }
 
- const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== 'DEIN_API_KEY' && firebaseConfig.projectId !== 'DEIN_PROJEKT_ID';
+ const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("DEIN_");
 
  if (!isConfigured) {
- setSyncStatus('local', 'Lokal (Cloud inaktiv)');
+ setSyncStatus("unconfigured", "Lokal (Cloud inaktiv)");
+ if (badgeEl) {
+ badgeEl.addEventListener("click", () => {
+ alert("Firebase Cloud-Sync ist vorbereitet!\n\nUm PC, Tablet und Smartphone automatisch zu synchronisieren:\n1. Erstelle ein kostenloses Firebase-Projekt (console.firebase.google.com).\n2. Aktiviere 'Cloud Firestore'.\n3. Trage deine firebaseConfig unten in der index2.html ein.");
+ });
+ }
  } else {
  try {
  const app = initializeApp(firebaseConfig);
- const auth = getAuth(app);
  const db = getFirestore(app);
 
  enableIndexedDbPersistence(db).catch(() => {});
 
- const reportsColRef = collection(db, 'workspaces', WORKSPACE_ID, 'reports');
- const masterDocRef = doc(db, 'workspaces', WORKSPACE_ID, 'meta', 'masterdata');
+ const reportsCol = collection(db, "tenants", TENANT_ID, "reports");
+ const metaDocRef = doc(db, "tenants", TENANT_ID, "settings", "masterdata");
 
- const pushReport = async (report) => {
- if (!auth.currentUser || !report?.id) return;
+ let latestCloudReports = [];
+ let latestCloudMd = null;
+ let latestCloudTerms = null;
+
+ const syncToApp = () => {
+ if (window.StundenzettelApp?.applyCloudState) {
+ window.StundenzettelApp.applyCloudState({
+ reports: latestCloudReports,
+ masterData: latestCloudMd,
+ savedTerms: latestCloudTerms
+ });
+ }
+ };
+
+ // Echtzeit-Listener für alle gespeicherten Stundenzettel
+ onSnapshot(reportsCol, (snapshot) => {
+ latestCloudReports = snapshot.docs.map((d) => d.data());
+ syncToApp();
+ setSyncStatus("online", "Cloud aktiv");
+ }, () => {
+ setSyncStatus("offline", "Offline (gepuffert)");
+ });
+
+ // Echtzeit-Listener für Stammdaten, Firmendaten, Sätze & Belegnummern
+ onSnapshot(metaDocRef, (snap) => {
+ if (snap.exists()) {
+ const data = snap.data();
+ latestCloudMd = data.masterData || null;
+ latestCloudTerms = data.savedTerms || null;
+ syncToApp();
+ }
+ });
+
+ const pushReport = async (reportObj) => {
+ if (!reportObj || !reportObj.id) return;
+ setSyncStatus("syncing", "Synchronisiere...");
  try {
- setSyncStatus('syncing', 'Cloud: Sende...');
- const cleanReport = JSON.parse(JSON.stringify(report));
- await setDoc(doc(reportsColRef, report.id), cleanReport, { merge: true });
- setSyncStatus('online', 'Cloud: Synchron');
- } catch (err) {
- setSyncStatus('error', 'Cloud: Offline/Fehler');
+ const safeId = reportObj.id.replace(/[^a-zA-Z0-9_-]/g, "_");
+ await setDoc(doc(reportsCol, safeId), JSON.parse(JSON.stringify(reportObj)), { merge: true });
+ setSyncStatus("online", "Cloud aktiv");
+ } catch (e) {
+ setSyncStatus("offline", "Offline (gepuffert)");
  }
  };
 
  const deleteReport = async (reportId) => {
- if (!auth.currentUser || !reportId) return;
+ if (!reportId) return;
  try {
- setSyncStatus('syncing', 'Cloud: Lösche...');
- await deleteDoc(doc(reportsColRef, reportId));
- setSyncStatus('online', 'Cloud: Synchron');
- } catch (err) {
- setSyncStatus('error', 'Cloud: Offline/Fehler');
- }
+ const safeId = reportId.replace(/[^a-zA-Z0-9_-]/g, "_");
+ await deleteDoc(doc(reportsCol, safeId));
+ } catch (e) {}
  };
 
- const pushMasterData = async (masterData, savedTerms) => {
- if (!auth.currentUser || !masterData) return;
+ const pushMasterData = async (mdObj, termsObj) => {
+ setSyncStatus("syncing", "Synchronisiere...");
  try {
- setSyncStatus('syncing', 'Cloud: Sende...');
- const payload = JSON.parse(JSON.stringify({
- masterData,
- savedTerms: savedTerms || {},
- updatedAt: masterData.updatedAt || new Date().toISOString()
- }));
- await setDoc(masterDocRef, payload, { merge: true });
- setSyncStatus('online', 'Cloud: Synchron');
- } catch (err) {
- setSyncStatus('error', 'Cloud: Offline/Fehler');
- }
- };
-
- const manualSyncAll = async () => {
- if (!auth.currentUser) {
- await signInAnonymously(auth);
- return;
- }
- setSyncStatus('syncing', 'Cloud: Abgleich...');
- try {
- const localReports = window.StundenzettelApp?.getReports() || [];
- for (const rep of localReports) {
- if (rep?.id) {
- await setDoc(doc(reportsColRef, rep.id), JSON.parse(JSON.stringify(rep)), { merge: true });
- }
- }
- const localMd = window.StundenzettelApp?.getMasterData();
- const localTerms = window.StundenzettelApp?.getSavedTerms();
- if (localMd) {
- await setDoc(masterDocRef, JSON.parse(JSON.stringify({
- masterData: localMd,
- savedTerms: localTerms || {},
- updatedAt: localMd.updatedAt || new Date().toISOString()
- })), { merge: true });
- }
- const snap = await getDocs(reportsColRef);
- const cloudList = [];
- snap.forEach((d) => cloudList.push(d.data()));
- window.StundenzettelApp?.applyCloudState(cloudList, null, null);
- setSyncStatus('online', 'Cloud: Synchron');
+ await setDoc(metaDocRef, {
+ masterData: JSON.parse(JSON.stringify(mdObj)),
+ savedTerms: JSON.parse(JSON.stringify(termsObj || {})),
+ updatedAt: new Date().toISOString()
+ }, { merge: true });
+ setSyncStatus("online", "Cloud aktiv");
  } catch (e) {
- setSyncStatus('error', 'Cloud: Offline/Fehler');
+ setSyncStatus("offline", "Offline (gepuffert)");
  }
+ };
+
+ const pushAllLocalToCloud = async () => {
+ if (!window.StundenzettelApp) return;
+ setSyncStatus("syncing", "Abgleich läuft...");
+ const localReports = window.StundenzettelApp.getReports() || [];
+ for (const rep of localReports) {
+ await pushReport(rep);
+ }
+ await pushMasterData(
+ window.StundenzettelApp.getMasterData(),
+ window.StundenzettelApp.getSavedTerms()
+ );
+ setSyncStatus("online", "Cloud aktiv");
  };
 
  window.StundenzettelCloud = {
  pushReport,
  deleteReport,
  pushMasterData,
- manualSyncAll
+ pushAllLocalToCloud
  };
 
  if (badgeEl) {
- badgeEl.addEventListener('click', () => manualSyncAll());
+ badgeEl.addEventListener("click", pushAllLocalToCloud);
  }
 
- onAuthStateChanged(auth, async (user) => {
- if (!user) return;
- setSyncStatus('online', 'Cloud: Synchron');
-
- onSnapshot(reportsColRef, (snapshot) => {
- const list = [];
- snapshot.forEach((docSnap) => list.push(docSnap.data()));
- window.StundenzettelApp?.applyCloudState(list, null, null);
- setSyncStatus('online', 'Cloud: Synchron');
- }, () => {
- setSyncStatus('error', 'Cloud: Offline');
- });
-
- onSnapshot(masterDocRef, (docSnap) => {
- if (docSnap.exists()) {
- const data = docSnap.data();
- window.StundenzettelApp?.applyCloudState(null, data.masterData, data.savedTerms);
- }
- }, () => {});
- });
-
- signInAnonymously(auth).catch(() => {
- setSyncStatus('error', 'Cloud: Auth-Fehler');
- });
+ // Initialen Upload lokaler Bestände nach kurzem Start-Delay anstoßen
+ setTimeout(pushAllLocalToCloud, 1500);
  } catch (err) {
- setSyncStatus('error', 'Cloud: Konfig-Fehler');
+ setSyncStatus("offline", "Cloud-Fehler");
  }
  }
  </script>

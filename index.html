@@ -7633,6 +7633,48 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
  }
  },
+ syncCloudReportsSnapshot: (remoteReportsList) => {
+ if (!Array.isArray(remoteReportsList)) return;
+ const remoteIds = new Set(remoteReportsList.map((r) => r?.id).filter(Boolean));
+ let changed = false;
+
+ remoteReportsList.forEach((rem) => {
+ if (!rem || !rem.id) return;
+ const normalized = {
+ ...rem,
+ fotos: Array.isArray(rem.fotos) ? rem.fotos : []
+ };
+ const idx = savedReports.findIndex((r) => r.id === normalized.id);
+ if (idx === -1) {
+ savedReports.push(normalized);
+ changed = true;
+ } else {
+ const localTs = new Date(savedReports[idx].updatedAt || 0).getTime();
+ const remoteTs = new Date(normalized.updatedAt || 0).getTime();
+ if (remoteTs > localTs) {
+ savedReports[idx] = normalized;
+ changed = true;
+ }
+ }
+ });
+
+ if (changed) {
+ savedReports.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+ try {
+ localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(savedReports));
+ } catch (e) {
+ console.warn('LocalStorage Cache voll bei Cloud-Sync:', e);
+ }
+ updateArchiveBadge();
+ updateStorageQuotaUI();
+ const histDrawer = document.getElementById('history-drawer');
+ if (histDrawer && !histDrawer.classList.contains('hidden')) {
+ renderHistoryList(document.getElementById('history-search').value);
+ }
+ }
+
+ return remoteIds;
+ },
  removeCloudReportLocally: (reportId) => {
  const before = savedReports.length;
  savedReports = savedReports.filter((r) => r.id !== reportId);
@@ -7851,32 +7893,44 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  // 2. Archivierte Leistungsnachweise-Sync
  onSnapshot(reportsColRef, { includeMetadataChanges: true }, (querySnap) => {
  if (!window.StundenzettelApp) return;
+
  const remoteReports = [];
+ const removedIds = [];
+
  querySnap.docChanges().forEach((change) => {
  if (change.type === "removed") {
- isApplyingRemote = true;
- try {
- window.StundenzettelApp.removeCloudReportLocally(change.doc.data()?.id || change.doc.id);
- } finally {
- isApplyingRemote = false;
- }
+ const removedId = change.doc.data()?.id || change.doc.id;
+ if (removedId) removedIds.push(removedId);
  }
  });
 
  querySnap.forEach((docSnap) => {
- remoteReports.push(docSnap.data());
+ const data = docSnap.data();
+ if (data) {
+ remoteReports.push({
+ ...data,
+ id: data.id || docSnap.id
+ });
+ }
  });
 
- if (remoteReports.length > 0) {
  isApplyingRemote = true;
  try {
+ removedIds.forEach((id) => {
+ window.StundenzettelApp.removeCloudReportLocally(id);
+ });
+
+ if (remoteReports.length > 0 && typeof window.StundenzettelApp.syncCloudReportsSnapshot === "function") {
+ window.StundenzettelApp.syncCloudReportsSnapshot(remoteReports);
+ } else if (remoteReports.length > 0) {
  window.StundenzettelApp.applyCloudReports(remoteReports);
+ }
  } finally {
  isApplyingRemote = false;
  }
- }
  }, (err) => {
  console.warn("Firestore Reports Snapshot-Fehler:", err);
+ setSyncStatus("error", "Cloud: Berichte-Sync gestört");
  });
  }
 

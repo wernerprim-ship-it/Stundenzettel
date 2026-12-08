@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="de">
+
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Leistungsnachweis & Stundenzettel WP</title>
+ <title>Leistungsnachweis 081226</title>
  <!-- Tailwind CSS -->
  <script src="https://cdn.tailwindcss.com"></script>
  <!-- Google Font: Inter -->
@@ -298,113 +299,172 @@
  </div>
  </div>
 
- <!-- Word-Export Optionen Modal -->
- <div id="word-export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print">
- <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
- <div class="flex items-start justify-between gap-3">
- <div class="flex items-center gap-3">
- <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
- <i data-lucide="file-text" class="w-5 h-5"></i>
+ <!-- Zentraler Ausgabe-, Export- & Teilen-Dialog -->
+ <div id="output-hub-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-3 sm:p-4 no-print overflow-y-auto">
+ <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full my-auto overflow-hidden flex flex-col max-h-[92vh]">
+ <!-- Dialog-Kopf -->
+ <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
+ <div class="flex items-center gap-3 min-w-0">
+ <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+ <i data-lucide="send" class="w-5 h-5"></i>
  </div>
- <div>
- <h3 class="text-base font-bold text-slate-900">Word-Ausgabe (.docx) erstellen</h3>
- <p class="text-xs text-slate-500">Darstellung der Arbeitszeiten im Dokument wählen</p>
+ <div class="min-w-0">
+ <div class="flex items-center gap-2">
+ <h3 class="text-base font-bold text-slate-900 truncate">Ausgabe, Export &amp; Versand</h3>
+ <span id="hub-doc-badge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">2026-001</span>
+ </div>
+ <p id="hub-doc-subtitle" class="text-xs text-slate-500 truncate mt-0.5">Prüfen, als Datei speichern oder direkt versenden</p>
  </div>
  </div>
- <button id="close-word-modal-btn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-soft">
+ <button id="close-output-hub-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-soft shrink-0" title="Schließen (Esc)">
  <i data-lucide="x" class="w-5 h-5"></i>
  </button>
  </div>
 
+ <!-- Scrollbarer Inhalt -->
+ <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+ <!-- Beleg-Checkliste (Ampel-Vorschau) -->
+ <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+ <div class="flex items-center justify-between">
+ <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+ <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-brand-600"></i>
+ <span>Beleg-Check vor Ausgabe</span>
+ </span>
+ <span id="hub-total-summary" class="text-xs font-bold text-slate-800 tabular-nums">00:00 Std.</span>
+ </div>
+ <div id="hub-checklist-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+ </div>
+
+ <!-- Optionen: Zeitdarstellung & Preise -->
  <div class="space-y-2.5">
- <button id="btn-word-mode-full" type="button" class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/80 text-left transition-soft">
- <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
- <i data-lucide="clock" class="w-4 h-4"></i>
- </div>
- <div>
- <div class="text-sm font-bold text-slate-900">Mit Start-, Endezeiten &amp; Dauer</div>
- <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Vollständige Zeiterfassung inklusive „Start“, „Ende“ und „Dauer (HH:MM)“.</div>
- </div>
- </button>
-
- <button id="btn-word-mode-duration" type="button" class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100 hover:border-slate-300 text-left transition-soft">
- <div class="w-8 h-8 rounded-lg bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
- <i data-lucide="timer" class="w-4 h-4"></i>
- </div>
- <div>
- <div class="text-sm font-bold text-slate-900">Ohne Start- und Endezeiten (nur Dauer)</div>
- <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Kompakte Tabelle nur mit Dauer (HH:MM) – ohne Start- und Endezeit-Spalten.</div>
- </div>
- </button>
-
- <button id="btn-word-mode-none" type="button" class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 hover:border-emerald-300 text-left transition-soft">
- <div class="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
- <i data-lucide="file-check-2" class="w-4 h-4"></i>
- </div>
- <div>
- <div class="text-sm font-bold text-slate-900">Ohne Start-, Endezeiten und Dauer (reiner Tätigkeitsnachweis)</div>
- <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">Keine Zeitspalten und keine Gesamtstunden – maximaler Platz für Tätigkeit &amp; Material.</div>
- </div>
- </button>
+ <div class="flex flex-wrap items-center justify-between gap-2">
+ <span class="text-xs font-bold text-slate-700">Zeitdarstellung für Word &amp; Ausdruck:</span>
+ <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 cursor-pointer hover:bg-emerald-100/80 transition-soft select-none">
+ <input id="hub-toggle-prices" type="checkbox" class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 border-emerald-300" />
+ <span class="text-xs font-semibold text-emerald-900">Preise &amp; Kalkulation einblenden</span>
+ </label>
  </div>
 
- <div class="pt-1 flex justify-end">
- <button id="cancel-word-modal-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-soft">
- Abbrechen
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="hub-time-mode-group">
+ <button type="button" data-hub-time-mode="full" class="hub-time-btn flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-soft">
+ <i data-lucide="clock" class="w-4 h-4 mt-0.5 shrink-0"></i>
+ <div>
+ <div class="text-xs font-bold">Start, Ende &amp; Dauer</div>
+ <div class="text-[11px] opacity-80 mt-0.5">Alle Zeitspalten</div>
+ </div>
+ </button>
+ <button type="button" data-hub-time-mode="duration_only" class="hub-time-btn flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-soft">
+ <i data-lucide="timer" class="w-4 h-4 mt-0.5 shrink-0"></i>
+ <div>
+ <div class="text-xs font-bold">Nur Dauer (HH:MM)</div>
+ <div class="text-[11px] opacity-80 mt-0.5">Ohne Start/Ende</div>
+ </div>
+ </button>
+ <button type="button" data-hub-time-mode="none" class="hub-time-btn flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-soft">
+ <i data-lucide="file-check-2" class="w-4 h-4 mt-0.5 shrink-0"></i>
+ <div>
+ <div class="text-xs font-bold">Ohne Zeiten</div>
+ <div class="text-[11px] opacity-80 mt-0.5">Reiner Nachweis</div>
+ </div>
  </button>
  </div>
  </div>
- </div>
 
- <!-- Teilen-Modal (Fallback & Optionen) -->
- <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 no-print">
- <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
- <div class="flex items-start justify-between gap-3">
- <div class="flex items-center gap-3">
- <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
- <i data-lucide="share-2" class="w-5 h-5"></i>
+ <!-- Datei-Exporte & Druck -->
+ <div class="space-y-2">
+ <div class="text-xs font-bold text-slate-700">1. Datei herunterladen oder drucken</div>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+ <button id="hub-btn-word" type="button" class="flex flex-col items-start gap-1.5 p-3 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 text-left transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+ <i data-lucide="file-text" class="w-4 h-4"></i>
  </div>
  <div>
- <h3 class="text-base font-bold text-slate-900">Leistungsnachweis teilen</h3>
- <p class="text-xs text-slate-500">Text kopieren, versenden oder Dateien/Fotos herunterladen</p>
+ <div class="text-xs font-bold text-slate-900">Word (.docx)</div>
+ <div class="text-[10px] text-slate-600">Inkl. Logo &amp; Fotos</div>
+ </div>
+ </button>
+
+ <button id="hub-btn-excel" type="button" class="flex flex-col items-start gap-1.5 p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-left transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+ <i data-lucide="sheet" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-xs font-bold text-slate-900">Excel (.xlsx)</div>
+ <div class="text-[10px] text-slate-600">Mit Bildern &amp; Summe</div>
+ </div>
+ </button>
+
+ <button id="hub-btn-print" type="button" class="flex flex-col items-start gap-1.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center">
+ <i data-lucide="printer" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-xs font-bold text-slate-900">DIN-A4 / PDF</div>
+ <div class="text-[10px] text-slate-600">Druckansicht</div>
+ </div>
+ </button>
+
+ <button id="hub-btn-csv" type="button" class="flex flex-col items-start gap-1.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-slate-500 text-white flex items-center justify-center">
+ <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-xs font-bold text-slate-900">CSV-Datei</div>
+ <div class="text-[10px] text-slate-600">Rohdaten-Tabelle</div>
+ </div>
+ </button>
  </div>
  </div>
- <button id="close-share-modal-btn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-soft">
- <i data-lucide="x" class="w-5 h-5"></i>
+
+ <!-- Direkt teilen & versenden -->
+ <div class="space-y-2.5 pt-1 border-t border-slate-200">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-bold text-slate-700">2. Direkt teilen &amp; versenden</span>
+ <button id="hub-toggle-preview-btn" type="button" class="text-[11px] font-semibold text-brand-700 hover:underline">
+ Text-Vorschau ein-/ausblenden
  </button>
  </div>
 
- <div>
- <label class="block text-xs font-semibold text-slate-600 mb-1.5">Vorschau der Text-Zusammenfassung</label>
- <textarea id="share-preview-text" rows="8" readonly class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none"></textarea>
+ <div id="hub-share-preview-box" class="hidden">
+ <textarea id="share-preview-text" rows="6" readonly class="w-full p-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none"></textarea>
  </div>
 
- <!-- Download-Bereich für Anhänge (Fotos) -->
- <div id="share-attachments-box" class="hidden p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2">
+ <div id="share-attachments-box" class="hidden p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
  <div class="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
- <i data-lucide="paperclip" class="w-3.5 h-3.5 text-amber-700"></i>
+ <i data-lucide="paperclip" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
  <span id="share-attachments-label">Anhänge bereitstellen:</span>
  </div>
- <div class="flex flex-wrap gap-2">
- <button id="btn-share-download-photos" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-950 bg-amber-200/80 hover:bg-amber-300 transition-soft">
+ <button id="btn-share-download-photos" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-950 bg-amber-200/80 hover:bg-amber-300 transition-soft">
  <i data-lucide="download" class="w-3.5 h-3.5"></i>
- <span>Alle Fotos herunterladen (.jpg)</span>
+ <span>Fotos als .jpg</span>
  </button>
- </div>
  </div>
 
- <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
- <button id="btn-share-copy" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-soft">
- <i data-lucide="copy" class="w-4 h-4"></i>
- <span>Text kopieren</span>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+ <button id="hub-btn-native-share" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-soft">
+ <i data-lucide="share-2" class="w-4 h-4"></i>
+ <span>Teilen-Menü</span>
  </button>
- <button id="btn-share-whatsapp" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 transition-soft">
+ <button id="btn-share-whatsapp" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 transition-soft">
  <i data-lucide="message-circle" class="w-4 h-4"></i>
  <span>WhatsApp</span>
  </button>
- <button id="btn-share-mail" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft">
+ <button id="btn-share-mail" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft">
  <i data-lucide="mail" class="w-4 h-4"></i>
  <span>E-Mail</span>
+ </button>
+ <button id="btn-share-copy" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft">
+ <i data-lucide="copy" class="w-4 h-4"></i>
+ <span>Text kopieren</span>
+ </button>
+ </div>
+ </div>
+ </div>
+
+ <!-- Fußzeile -->
+ <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+ <button id="cancel-output-hub-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-soft">
+ Schließen
  </button>
  </div>
  </div>
@@ -445,7 +505,7 @@
  </div>
  <div>
  <h2 class="text-base font-bold text-slate-900">Gespeicherte Nachweise</h2>
- <p class="text-xs text-slate-500">Lokal im Browser gesicherte Stundenzettel</p>
+ <p class="text-xs text-slate-500">Archiv filtern, prüfen &amp; direkt ausgeben</p>
  </div>
  </div>
  <button id="close-history-btn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-soft" title="Schließen (Esc)">
@@ -453,14 +513,39 @@
  </button>
  </div>
 
- <div class="p-4 border-b border-slate-100 bg-white">
+ <div class="p-3.5 sm:p-4 border-b border-slate-200 bg-white space-y-2.5">
  <div class="relative">
  <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
  <input id="history-search" type="text" placeholder="Nach Kunde, Projekt, Datum oder Beleg-Nr. suchen..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
  </div>
+
+ <!-- Schnellfilter-Chips -->
+ <div id="history-filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+ <button type="button" data-hist-filter="all" class="hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white border border-brand-600 shrink-0 transition-soft">
+ Alle
+ </button>
+ <button type="button" data-hist-filter="unsigned" class="hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 shrink-0 transition-soft">
+ Offen (ohne Unterschrift)
+ </button>
+ <button type="button" data-hist-filter="signed" class="hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 shrink-0 transition-soft">
+ Unterschrieben
+ </button>
+ <button type="button" data-hist-filter="photos" class="hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 shrink-0 transition-soft">
+ Mit Fotos
+ </button>
+ <button type="button" data-hist-filter="month" class="hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 shrink-0 transition-soft">
+ Aktueller Monat
+ </button>
  </div>
 
- <div id="history-list" class="p-4 overflow-y-auto flex-1 space-y-2.5 bg-slate-50/60"></div>
+ <!-- Filter-Summenzeile -->
+ <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+ <span id="history-filtered-count" class="font-medium text-slate-600">0 Nachweise</span>
+ <span id="history-filtered-hours" class="font-bold text-brand-700 tabular-nums">Gesamt: 00:00 Std. (0,00 h)</span>
+ </div>
+ </div>
+
+ <div id="history-list" class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-2.5 bg-slate-50/60"></div>
 
  <div class="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between text-xs text-slate-500">
  <span id="history-count">0 Nachweise gespeichert</span>
@@ -698,16 +783,16 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <div>
  <label class="block text-xs font-semibold text-slate-700 mb-1">Meister (€ / Std.)</label>
- <input id="bill-rate-meister" type="number" step="0.50" min="0" placeholder="78,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ <input id="bill-rate-meister" type="number" step="0.50" min="0" placeholder="65,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  <div>
  <label class="block text-xs font-semibold text-slate-700 mb-1">Geselle (€ / Std.)</label>
- <input id="bill-rate-geselle" type="number" step="0.50" min="0" placeholder="68,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ <input id="bill-rate-geselle" type="number" step="0.50" min="0" placeholder="50,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  
 <div>
  <label class="block text-xs font-semibold text-slate-700 mb-1">Auszubildender (€ / Std.)</label>
- <input id="bill-rate-azubi" type="number" step="0.50" min="0" placeholder="42,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
+ <input id="bill-rate-azubi" type="number" step="0.50" min="0" placeholder="40,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  <div>
  <label class="block text-xs font-semibold text-slate-700 mb-1">Pauschale (€ )</label>
@@ -991,6 +1076,10 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
  <span>DIN-A4 Drucken / PDF</span>
  </button>
+ <button type="button" data-mobile-menu-action="output-hub" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand-800 bg-brand-50/60 hover:bg-brand-100/70 text-left">
+ <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600"></i>
+ <span>Ausgabe-Center &amp; Check</span>
+ </button>
  </div>
  </div>
  </div>
@@ -1045,7 +1134,18 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  <div id="desktop-export-dropdown" class="hidden absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 divide-y divide-slate-100">
  <div class="px-2 py-1 space-y-0.5">
- <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Dateien herunterladen</div>
+ <button id="btn-desktop-open-output-hub" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left bg-brand-50/70 hover:bg-brand-100/80 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
+ <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-bold text-brand-900">Ausgabe- &amp; Versand-Center</div>
+ <div class="text-[11px] text-brand-700">Beleg-Check, Vorschau &amp; alle Formate</div>
+ </div>
+ </button>
+ </div>
+ <div class="px-2 py-1 space-y-0.5">
+ <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Schnell-Download</div>
  <button id="btn-export-word" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-blue-50/80 transition-soft">
  <div class="w-8 h-8 rounded-lg bg-blue-100/90 text-blue-700 flex items-center justify-center shrink-0">
  <i data-lucide="file-text" class="w-4 h-4"></i>
@@ -1616,11 +1716,9 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  <i data-lucide="plus" class="w-4 h-4"></i>
  <span>Position</span>
  </button>
- <button id="btn-mobile-share" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-brand-700 bg-brand-50 border border-brand-200 active:scale-95 transition-soft" title="Leistungsnachweis teilen">
- <i data-lucide="share-2" class="w-4 h-4"></i>
- </button>
- <button id="btn-mobile-word" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-blue-800 bg-blue-100 border border-blue-300 active:scale-95 transition-soft" title="Als Word (.docx) exportieren">
- <i data-lucide="file-text" class="w-4 h-4"></i>
+ <button id="btn-mobile-output-hub" type="button" class="inline-flex items-center gap-1.5 px-3 h-11 rounded-xl text-xs sm:text-sm font-semibold text-brand-800 bg-brand-50 border border-brand-200 active:scale-95 transition-soft" title="Word, Excel, Drucken &amp; Teilen">
+ <i data-lucide="send" class="w-4 h-4 text-brand-600"></i>
+ <span>Ausgabe</span>
  </button>
  <button id="btn-mobile-save" type="button" class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-700 bg-slate-100 border border-slate-200 active:scale-95 transition-soft" title="Speichern">
  <i data-lucide="save" class="w-4 h-4"></i>
@@ -2239,11 +2337,25 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
  }
 
+ let activeHistoryFilter = 'all';
+
+ function isReportDirtyComparedToSaved(report) {
+ const saved = savedReports.find((r) => r.id === report.id);
+ if (!saved) return false;
+ const stripMeta = (obj) => {
+ const copy = JSON.parse(JSON.stringify(obj));
+ delete copy.updatedAt;
+ return JSON.stringify(copy);
+ };
+ return stripMeta(report) !== stripMeta(saved);
+ }
+
  function saveDraft() {
  try {
  currentReport.updatedAt = new Date().toISOString();
  localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(currentReport));
  updateStorageQuotaUI();
+ updateArchiveBadge();
  return true;
  } catch (e) {
  showToast('Browser-Speicher voll! Bitte alte Nachweise löschen oder Fotos reduzieren.', 'warning');
@@ -3559,9 +3671,9 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  function renderBillingSettingsForm() {
  const b = masterData.billing || DEFAULT_BILLING_DATA;
  const rates = b.rates || DEFAULT_BILLING_DATA.rates;
- document.getElementById('bill-rate-meister').value = rates.meister ?? 78;
- document.getElementById('bill-rate-geselle').value = rates.geselle ?? b.hourlyRate ?? 68;
- document.getElementById('bill-rate-azubi').value = rates.azubi ?? 42;
+ document.getElementById('bill-rate-meister').value = rates.meister ?? 60;
+ document.getElementById('bill-rate-geselle').value = rates.geselle ?? b.hourlyRate ?? 50;
+ document.getElementById('bill-rate-azubi').value = rates.azubi ?? 40;
  document.getElementById('bill-rate-pauschale').value = rates.pauschale ?? 25;
  document.getElementById('bill-vat-rate').value = String(b.vatRate ?? 19);
  document.getElementById('bill-travel-flat').value = b.travelFlat ?? 25;
@@ -3962,13 +4074,19 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  document.getElementById('history-count').textContent = `${savedReports.length} ${savedReports.length === 1 ? 'Nachweis' : 'Nachweise'} gespeichert`;
 
  const badge = document.getElementById('save-status-badge');
+ if (badge) {
  const isSaved = savedReports.some((r) => r.id === currentReport.id);
- if (isSaved) {
+ const isDirty = isSaved && isReportDirtyComparedToSaved(currentReport);
+ if (isDirty) {
+ badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Ungespeicherte Änderungen`;
+ badge.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+ } else if (isSaved) {
  badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span> Gespeichert`;
  badge.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200';
  } else {
  badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Entwurf`;
  badge.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+ }
  }
  }
 
@@ -4072,9 +4190,27 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  function renderHistoryList(query = '') {
  const listEl = document.getElementById('history-list');
+ const countEl = document.getElementById('history-filtered-count');
+ const hoursEl = document.getElementById('history-filtered-hours');
  const q = query.trim().toLowerCase();
+ const currentMonthPrefix = getTodayISO().slice(0, 7);
+
+ document.querySelectorAll('#history-filter-chips .hist-filter-chip').forEach((chip) => {
+ const isActive = chip.dataset.histFilter === activeHistoryFilter;
+ chip.className = isActive
+ ? 'hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white border border-brand-600 shrink-0 transition-soft'
+ : 'hist-filter-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 shrink-0 transition-soft';
+ });
 
  const filtered = savedReports.filter((r) => {
+ const hasCustomerSig = Boolean(r.signatures && r.signatures.customer);
+ const photoCount = Array.isArray(r.fotos) ? r.fotos.length : 0;
+
+ if (activeHistoryFilter === 'unsigned' && hasCustomerSig) return false;
+ if (activeHistoryFilter === 'signed' && !hasCustomerSig) return false;
+ if (activeHistoryFilter === 'photos' && photoCount === 0) return false;
+ if (activeHistoryFilter === 'month' && !(r.datum || '').startsWith(currentMonthPrefix)) return false;
+
  if (!q) return true;
  return (
  (r.kunde && r.kunde.toLowerCase().includes(q)) ||
@@ -4084,11 +4220,26 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  );
  });
 
+ let filteredTotalMins = 0;
+ filtered.forEach((rep) => {
+ (rep.positionen || []).forEach((p) => {
+ const m = calculateNetMinutes(p);
+ if (m !== null && m > 0) filteredTotalMins += m;
+ });
+ });
+ const filteredDur = formatDuration(filteredTotalMins);
+ if (countEl) {
+ countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'Nachweis' : 'Nachweise'}${filtered.length !== savedReports.length ? ` (von ${savedReports.length})` : ''}`;
+ }
+ if (hoursEl) {
+ hoursEl.textContent = `Gesamt: ${filteredDur.hhmm} Std. (${filteredDur.decimal})`;
+ }
+
  if (filtered.length === 0) {
  listEl.innerHTML = `
  <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
- <p class="text-sm font-semibold text-slate-700">Keine gespeicherten Nachweise gefunden</p>
- <p class="text-xs text-slate-400 mt-1">Klicken Sie oben auf „Speichern“, um den aktuellen Bericht ins Archiv aufzunehmen.</p>
+ <p class="text-sm font-semibold text-slate-700">Keine passenden Nachweise gefunden</p>
+ <p class="text-xs text-slate-400 mt-1">Passen Sie Suchbegriff oder Filter oben an, oder speichern Sie einen neuen Nachweis.</p>
  </div>
  `;
  return;
@@ -4103,13 +4254,19 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  const dur = formatDuration(totalMins);
  const isCurrent = rep.id === currentReport.id;
  const photoCount = Array.isArray(rep.fotos) ? rep.fotos.length : 0;
+ const hasCustomerSig = Boolean(rep.signatures && rep.signatures.customer);
+
+ const sigBadge = hasCustomerSig
+ ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200" title="Vom Kunden unterschrieben">Kunde ✓</span>`
+ : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200" title="Kundenunterschrift fehlt noch">Offen</span>`;
 
  return `
- <div class="bg-white rounded-xl border ${isCurrent ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-slate-200'} p-3.5 shadow-sm flex items-center justify-between gap-3">
+ <div class="bg-white rounded-xl border ${isCurrent ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-slate-200'} p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
  <div class="min-w-0 flex-1">
- <div class="flex items-center gap-2">
+ <div class="flex flex-wrap items-center gap-1.5">
  <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(formatDateGerman(rep.datum))}</span>
  <span class="text-[11px] font-mono font-semibold text-brand-700">${escapeHtml(rep.id)}</span>
+ ${sigBadge}
  ${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600"><i data-lucide="camera" class="w-3 h-3"></i>${photoCount}</span>` : ''}
  </div>
  <div class="font-bold text-sm text-slate-900 break-words mt-1">
@@ -4120,14 +4277,17 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  </div>
  </div>
 
- <div class="flex items-center gap-1.5 shrink-0">
- <button type="button" data-hist-action="load" data-id="${escapeHtml(rep.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700">
+ <div class="flex items-center justify-end gap-1.5 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+ <button type="button" data-hist-action="load" data-id="${escapeHtml(rep.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-soft">
  Laden
  </button>
- <button type="button" data-hist-action="duplicate" data-id="${escapeHtml(rep.id)}" title="Mit neuer Belegnummer duplizieren" class="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200">
+ <button type="button" data-hist-action="export" data-id="${escapeHtml(rep.id)}" title="Laden &amp; Ausgabe-Center öffnen" class="p-1.5 rounded-lg text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition-soft">
+ <i data-lucide="send" class="w-4 h-4"></i>
+ </button>
+ <button type="button" data-hist-action="duplicate" data-id="${escapeHtml(rep.id)}" title="Mit neuer Belegnummer duplizieren" class="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-soft">
  <i data-lucide="copy" class="w-4 h-4"></i>
  </button>
- <button type="button" data-hist-action="delete" data-id="${escapeHtml(rep.id)}" title="Löschen" class="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100">
+ <button type="button" data-hist-action="delete" data-id="${escapeHtml(rep.id)}" title="Löschen" class="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-soft">
  <i data-lucide="trash-2" class="w-4 h-4"></i>
  </button>
  </div>
@@ -5305,26 +5465,91 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  return { blob, filename };
  }
 
- function openWordExportModal() {
- const modal = document.getElementById('word-export-modal');
- if (!modal) {
- exportToWord('full');
- return;
+ function refreshOutputHubChecklist() {
+ document.getElementById('hub-doc-badge').textContent = currentReport.id || 'Entwurf';
+ document.getElementById('hub-doc-subtitle').textContent =
+ `${currentReport.kunde || 'Ohne Kundenname'} • ${formatDateGerman(currentReport.datum)}`;
+
+ let totalMins = 0;
+ (currentReport.positionen || []).forEach((p) => {
+ const m = calculateNetMinutes(p);
+ if (m !== null && m > 0) totalMins += m;
+ });
+ const dur = formatDuration(totalMins);
+ document.getElementById('hub-total-summary').textContent = `${dur.hhmm} Std. (${dur.decimal})`;
+
+ const hasCustomer = Boolean((currentReport.kunde || '').trim());
+ const hasContractorSig = Boolean(currentReport.signatures?.contractor);
+ const hasCustomerSig = Boolean(currentReport.signatures?.customer);
+ const photoCount = Array.isArray(currentReport.fotos) ? currentReport.fotos.length : 0;
+ const showPrices = Boolean(uiPrefs.showPrices);
+
+ const checks = [
+ { label: 'Kunde & Ort', value: hasCustomer ? 'Vollständig' : 'Kunde fehlt', ok: hasCustomer },
+ { label: 'Unterschriften', value: `AN ${hasContractorSig ? '✓' : '✗'} • AG ${hasCustomerSig ? '✓' : '✗'}`, ok: hasContractorSig && hasCustomerSig },
+ { label: 'Preise', value: showPrices ? 'Eingeblendet' : 'Ausgeblendet', ok: true },
+ { label: 'Foto-Anlage', value: photoCount > 0 ? `${photoCount} ${photoCount === 1 ? 'Foto' : 'Fotos'}` : 'Keine Fotos', ok: photoCount > 0 }
+ ];
+
+ document.getElementById('hub-checklist-grid').innerHTML = checks.map((c) => `
+ <div class="p-2 rounded-lg border ${c.ok ? 'bg-white border-slate-200' : 'bg-amber-50/70 border-amber-200'}">
+ <div class="text-[10px] font-semibold text-slate-500">${c.label}</div>
+ <div class="text-xs font-bold ${c.ok ? 'text-slate-800' : 'text-amber-800'} mt-0.5">${c.value}</div>
+ </div>
+ `).join('');
+
+ const priceCb = document.getElementById('hub-toggle-prices');
+ if (priceCb) priceCb.checked = showPrices;
+
+ const activeMode = uiPrefs.wordTimeMode || 'full';
+ document.querySelectorAll('#hub-time-mode-group .hub-time-btn').forEach((btn) => {
+ const selected = btn.dataset.hubTimeMode === activeMode;
+ btn.className = selected
+ ? 'hub-time-btn flex items-start gap-2.5 p-2.5 rounded-xl border border-brand-500 bg-brand-50/70 text-brand-900 text-left transition-soft'
+ : 'hub-time-btn flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-left transition-soft';
+ });
+
+ document.getElementById('share-preview-text').value = buildShareSummaryText();
+ const attachBox = document.getElementById('share-attachments-box');
+ if (photoCount > 0) {
+ attachBox.classList.remove('hidden');
+ document.getElementById('share-attachments-label').textContent =
+ `${photoCount} ${photoCount === 1 ? 'Foto ist' : 'Fotos sind'} am Beleg angehängt:`;
+ } else {
+ attachBox.classList.add('hidden');
+ }
+ }
+
+ function openOutputHubModal(showPreviewDirectly = false) {
+ const modal = document.getElementById('output-hub-modal');
+ if (!modal) return;
+ refreshOutputHubChecklist();
+ const previewBox = document.getElementById('hub-share-preview-box');
+ if (previewBox) {
+ previewBox.classList.toggle('hidden', !showPreviewDirectly);
  }
  modal.classList.remove('hidden');
  modal.classList.add('flex');
  refreshIcons();
  }
 
- function closeWordExportModal() {
- const modal = document.getElementById('word-export-modal');
+ function closeOutputHubModal() {
+ const modal = document.getElementById('output-hub-modal');
  if (!modal) return;
  modal.classList.add('hidden');
  modal.classList.remove('flex');
  }
 
+ function openWordExportModal() {
+ openOutputHubModal(false);
+ }
+
+ function closeWordExportModal() {
+ closeOutputHubModal();
+ }
+
  async function exportToWord(timeMode = 'full') {
- closeWordExportModal();
+ closeOutputHubModal();
  uiPrefs.wordTimeMode = timeMode;
  savePrefs();
  const modeLabels = {
@@ -5355,683 +5580,56 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
 
  // =========================================================================
- // EXCELJS WORKBOOK ERSTELLUNG INKL. EINGEBETTETER BILDER & DYNAMISCHER ZEILENHÖHE
- // =========================================================================
- async function createExcelBufferAndFilename() {
- if (typeof ExcelJS === 'undefined') return null;
-
- const germanDate = formatDateGerman(currentReport.datum);
- let totalNetMinutes = 0;
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
- const sigs = currentReport.signatures || {};
- const hasContractorSig = Boolean(sigs.contractor && sigs.contractor.includes(','));
- const hasCustomerSig = Boolean(sigs.customer && sigs.customer.includes(','));
- const contractorPlaceDate = (sigs.contractorPlaceDate || '').trim();
- const customerPlaceDate = (sigs.customerPlaceDate || '').trim();
-
- const workbook = new ExcelJS.Workbook();
- workbook.creator = 'Leistungsnachweis & Stundenzettel WP';
- workbook.created = new Date();
-
- // Blatt 1: Leistungsnachweis (DIN-A4 Hochformat)
- const ws = workbook.addWorksheet('Leistungsnachweis', {
- pageSetup: {
- paperSize: 9,
- orientation: 'portrait',
- fitToPage: true,
- fitToWidth: 1,
- fitToHeight: 1,
- margins: {
- left: 0.4,
- right: 0.4,
- top: 0.45,
- bottom: 0.45,
- header: 0.25,
- footer: 0.25
- }
- },
- views: [{ showGridLines: true }]
- });
-
- ws.columns = [
- { key: 'pos', width: 7 },
- { key: 'start', width: 11 },
- { key: 'ende', width: 11 },
- { key: 'pause', width: 12 },
- { key: 'dauer', width: 13 },
- { key: 'qual', width: 18 },
- { key: 'taetigkeit', width: 34 },
- { key: 'material', width: 26 },
- { key: 'sonstiges', width: 22 }
- ];
-
- const thinBorder = {
- top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
- right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
- };
-
- function estimateRowHeight(textsAndWidths, minHeight = 24, lineHeightPt = 15.5) {
- let maxLines = 1;
- textsAndWidths.forEach(({ text, colChars }) => {
- if (!text) return;
- const str = String(text);
- const paragraphs = str.split(/\r?\n/);
- let linesCount = 0;
- paragraphs.forEach((p) => {
- const len = p.trim().length;
- linesCount += Math.max(1, Math.ceil(len / Math.max(8, colChars)));
- });
- if (linesCount > maxLines) maxLines = linesCount;
- });
- return Math.max(minHeight, maxLines * lineHeightPt + 8);
- }
-
- const comp = masterData.company || DEFAULT_COMPANY_DATA;
- const companyContactLine = [
- [comp.street, comp.city].filter(Boolean).join(', '),
- comp.phone ? `Tel.: ${comp.phone}` : '',
- comp.mobile ? `Mobil: ${comp.mobile}` : '',
- comp.email ? `E-Mail: ${comp.email}` : ''
- ].filter(Boolean).join(' • ');
-
- // Firmenkopf in Zeile 1 & 2
- ws.mergeCells('A1:I1');
- const compTitleCell = ws.getCell('A1');
- compTitleCell.value = comp.name || DEFAULT_COMPANY_DATA.name;
- compTitleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF1D4ED8' } };
- compTitleCell.alignment = { vertical: 'middle', horizontal: 'left' };
- ws.getRow(1).height = 20;
-
- ws.mergeCells('A2:I2');
- const compSubCell = ws.getCell('A2');
- compSubCell.value = companyContactLine;
- compSubCell.font = { name: 'Calibri', size: 9, color: { argb: 'FF475569' } };
- compSubCell.alignment = { vertical: 'middle', horizontal: 'left' };
- ws.getRow(2).height = 16;
-
- // Dokumenttitel in Zeile 3
- ws.mergeCells('A3:F3');
- const titleCell = ws.getCell('A3');
- titleCell.value = 'LEISTUNGSNACHWEIS & STUNDENZETTEL';
- titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
- titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
-
- ws.mergeCells('H3:I3');
- const idCell = ws.getCell('H3');
- idCell.value = `Beleg-Nr.: ${currentReport.id || '-'}`;
- idCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1D4ED8' } };
- idCell.alignment = { vertical: 'middle', horizontal: 'right' };
- ws.getRow(3).height = 24;
-
- ws.getRow(4).height = 6;
-
- // Kopfdaten-Block (Zeilen 5-8)
- const metaRows = [
- ['Kunde / Auftraggeber:', currentReport.kunde || '-'],
- ['Projekt / Bauvorhaben:', currentReport.projekt || '-'],
- ['Einsatzort / Adresse:', currentReport.adresse || '-'],
- ['Leistungsdatum:', germanDate]
- ];
-
- metaRows.forEach(([label, val], idx) => {
- const rNum = 5 + idx;
- ws.mergeCells(`A${rNum}:B${rNum}`);
- ws.mergeCells(`C${rNum}:I${rNum}`);
-
- const lblCell = ws.getCell(`A${rNum}`);
- lblCell.value = label;
- lblCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF475569' } };
- lblCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
- lblCell.alignment = { vertical: 'top', horizontal: 'left', indent: 1 };
-
- const valCell = ws.getCell(`C${rNum}`);
- valCell.value = val;
- valCell.font = { name: 'Calibri', size: 10, bold: idx === 0, color: { argb: 'FF0F172A' } };
- valCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true, indent: 1 };
-
- for (let c = 1; c <= 9; c++) {
- ws.getCell(rNum, c).border = thinBorder;
- }
- ws.getRow(rNum).height = estimateRowHeight([{ text: val, colChars: 90 }], 21, 15);
- });
-
- ws.getRow(9).height = 10;
-
- // Tabellenkopf (Zeile 10)
- const headerRowNum = 10;
- const headers = [
- 'Pos.',
- 'Startzeit',
- 'Endezeit',
- 'Pause (Min.)',
- 'Arbeitszeit',
- 'Qualifikation',
- 'Ausgeführte Tätigkeit',
- 'Verbrauchtes Material',
- 'Sonstiges / Hinweise'
- ];
- const hRow = ws.getRow(headerRowNum);
- hRow.height = 26;
- headers.forEach((hText, colIdx) => {
- const cell = hRow.getCell(colIdx + 1);
- cell.value = hText;
- cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
- cell.alignment = {
- vertical: 'middle',
- horizontal: colIdx <= 4 ? 'center' : 'left',
- wrapText: true
- };
- cell.border = thinBorder;
- });
-
- // Leistungspositionen ab Zeile 11
- let currentRowNum = 11;
- currentReport.positionen.forEach((pos, idx) => {
- const isPauschalePos = pos.qualifikation === 'pauschale';
- const net = isPauschalePos ? null : calculateNetMinutes(pos);
- if (!isPauschalePos && net !== null && net > 0) totalNetMinutes += net;
-
- const hhmm = isPauschalePos
- ? 'Pauschal'
- : (net !== null
- ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
- : '-');
- const qualMeta = getQualificationMeta(pos.qualifikation);
- const qualCellVal = uiPrefs.showPrices
- ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
- : qualMeta.label;
-
- const pauseExcelVal = isPauschalePos ? '-' : ((parseInt(pos.pause, 10) || 0) > 0 ? parseInt(pos.pause, 10) : 0);
- const rowValues = [
- idx + 1,
- pos.startzeit || '-',
- pos.endezeit || '-',
- pauseExcelVal,
- hhmm,
- qualCellVal,
- pos.taetigkeit || '-',
- pos.material || '-',
- pos.sonstiges || '-'
- ];
-
- const r = ws.getRow(currentRowNum);
- const isZebra = idx % 2 === 1;
-
- rowValues.forEach((v, cIdx) => {
- const cell = r.getCell(cIdx + 1);
- cell.value = v;
- cell.font = {
- name: 'Calibri',
- size: 10,
- bold: cIdx === 0 || cIdx === 4,
- color: { argb: 'FF0F172A' }
- };
- if (isZebra) {
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
- }
- cell.alignment = {
- vertical: 'top',
- horizontal: cIdx <= 4 ? 'center' : 'left',
- wrapText: true
- };
- cell.border = thinBorder;
- });
-
- r.height = estimateRowHeight([
- { text: qualCellVal, colChars: 16 },
- { text: pos.taetigkeit, colChars: 31 },
- { text: pos.material, colChars: 24 },
- { text: pos.sonstiges, colChars: 20 }
- ], 24, 15.5);
-
- currentRowNum++;
- });
-
- // Summenzeile
- const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')} Std.`;
-
- ws.mergeCells(`A${currentRowNum}:D${currentRowNum}`);
- const sumLabelCell = ws.getCell(`A${currentRowNum}`);
- sumLabelCell.value = `GESAMT (${currentReport.positionen.length} Positionen)`;
- sumLabelCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E40AF' } };
- sumLabelCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-
- const sumHhmmCell = ws.getCell(`E${currentRowNum}`);
- sumHhmmCell.value = totalHHMM;
- sumHhmmCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
- sumHhmmCell.alignment = { vertical: 'middle', horizontal: 'center' };
-
- ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
- const sumNoteCell = ws.getCell(`F${currentRowNum}`);
- sumNoteCell.value = uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Abrechnung';
- sumNoteCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF475569' } };
- sumNoteCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-
- for (let c = 1; c <= 9; c++) {
- const cell = ws.getCell(currentRowNum, c);
- cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
- cell.border = thinBorder;
- }
- ws.getRow(currentRowNum).height = 24;
- currentRowNum += 2;
-
- // Optionaler Abrechnungsblock in Excel (wenn "Preise anzeigen" aktiv)
- if (uiPrefs.showPrices) {
- const bill = getReportBillingTotals(currentReport);
- ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
- const billHeader = ws.getCell(`A${currentRowNum}`);
- billHeader.value = 'ABRECHNUNG & KALKULATION';
- billHeader.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
- billHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF059669' } };
- billHeader.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
- ws.getRow(currentRowNum).height = 22;
- currentRowNum++;
-
- const qualLaborExcelRows = Object.values(bill.byQualification)
- .filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0)
- .map((q) => q.isFlat
- ? [`Pauschale (${q.count}× ${formatEuro(q.rate)})`, formatEuro(q.laborNet), false]
- : [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]
- );
- if (qualLaborExcelRows.length === 0) {
- qualLaborExcelRows.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), false]);
- }
-
- const billRows = [
- ...qualLaborExcelRows,
- ['Anfahrtspauschale / Fahrtkosten', formatEuro(bill.travelCost), false],
- ['Materialpauschale / -kosten', formatEuro(bill.materialCost), false],
- ['Zwischensumme Netto', formatEuro(bill.totalNet), true],
- [`zzgl. ${bill.vatRate} % MwSt.`, formatEuro(bill.vatAmount), false],
- ['GESAMTBETRAG BRUTTO', formatEuro(bill.totalGross), true]
- ];
-
- billRows.forEach(([bLabel, bVal, isBold]) => {
- ws.mergeCells(`A${currentRowNum}:G${currentRowNum}`);
- ws.mergeCells(`H${currentRowNum}:I${currentRowNum}`);
- const cL = ws.getCell(`A${currentRowNum}`);
- const cV = ws.getCell(`H${currentRowNum}`);
- cL.value = bLabel;
- cV.value = bVal;
- cL.font = { name: 'Calibri', size: 10, bold: isBold, color: { argb: 'FF0F172A' } };
- cV.font = { name: 'Calibri', size: 10, bold: isBold, color: { argb: isBold ? 'FF065F46' : 'FF0F172A' } };
- cL.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
- cV.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
- for (let c = 1; c <= 9; c++) {
- const cell = ws.getCell(currentRowNum, c);
- if (isBold) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
- cell.border = thinBorder;
- }
- ws.getRow(currentRowNum).height = 20;
- currentRowNum++;
- });
- currentRowNum++;
- }
-
- // Leistungsbestätigung & Unterschriften-Bereich
- ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
- const confirmTitle = ws.getCell(`A${currentRowNum}`);
- confirmTitle.value = 'Leistungsbestätigung & Unterschriften';
- confirmTitle.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
- ws.getRow(currentRowNum).height = 20;
- currentRowNum++;
-
- ws.mergeCells(`A${currentRowNum}:I${currentRowNum}`);
- const confirmText = ws.getCell(`A${currentRowNum}`);
- confirmText.value = 'Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.';
- confirmText.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF475569' } };
- confirmText.alignment = { wrapText: true };
- ws.getRow(currentRowNum).height = 22;
- currentRowNum += 1;
-
- // Ort & Datum Zeile über Unterschriftsfeld
- ws.mergeCells(`A${currentRowNum}:D${currentRowNum}`);
- const placeContractorCell = ws.getCell(`A${currentRowNum}`);
- placeContractorCell.value = contractorPlaceDate;
- placeContractorCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
- placeContractorCell.alignment = { vertical: 'bottom', horizontal: 'left' };
-
- ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
- const placeCustomerCell = ws.getCell(`F${currentRowNum}`);
- placeCustomerCell.value = customerPlaceDate;
- placeCustomerCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
- placeCustomerCell.alignment = { vertical: 'bottom', horizontal: 'left' };
- ws.getRow(currentRowNum).height = 18;
- currentRowNum++;
-
- const sigImageRow = currentRowNum;
- ws.getRow(sigImageRow).height = hasContractorSig || hasCustomerSig ? 48 : 28;
-
- if (hasContractorSig) {
- try {
- const sigId1 = workbook.addImage({
- base64: sigs.contractor.split(',')[1],
- extension: 'png'
- });
- ws.addImage(sigId1, {
- tl: { col: 0.15, row: sigImageRow - 1 },
- ext: { width: 170, height: 52 }
- });
- } catch (e) {}
- }
-
- if (hasCustomerSig) {
- try {
- const sigId2 = workbook.addImage({
- base64: sigs.customer.split(',')[1],
- extension: 'png'
- });
- ws.addImage(sigId2, {
- tl: { col: 5.05, row: sigImageRow - 1 },
- ext: { width: 170, height: 52 }
- });
- } catch (e) {}
- }
-
- currentRowNum++;
-
- ws.mergeCells(`A${currentRowNum}:D${currentRowNum}`);
- const sigLeft = ws.getCell(`A${currentRowNum}`);
- sigLeft.value = `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`;
- sigLeft.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF334155' } };
- sigLeft.border = { top: { style: 'thin', color: { argb: 'FF64748B' } } };
-
- ws.mergeCells(`F${currentRowNum}:I${currentRowNum}`);
- const sigRight = ws.getCell(`F${currentRowNum}`);
- sigRight.value = 'Ort, Datum / Unterschrift Auftraggeber (Kunde)';
- sigRight.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF334155' } };
- sigRight.border = { top: { style: 'thin', color: { argb: 'FF64748B' } } };
- ws.getRow(currentRowNum).height = 20;
-
- // Blatt 2: Fotodokumentation (nur wenn Fotos vorhanden)
- if (photos.length > 0) {
- const wsPhotos = workbook.addWorksheet('Fotodokumentation', {
- pageSetup: {
- paperSize: 9,
- orientation: 'portrait',
- fitToPage: true,
- fitToWidth: 1,
- fitToHeight: 0,
- margins: { left: 0.4, right: 0.4, top: 0.45, bottom: 0.45 }
- },
- views: [{ showGridLines: true }]
- });
-
- wsPhotos.columns = [
- { key: 'nr', width: 8 },
- { key: 'beschreibung', width: 42 },
- { key: 'bild', width: 58 }
- ];
-
- wsPhotos.mergeCells('A1:C1');
- const pTitle = wsPhotos.getCell('A1');
- pTitle.value = `ANLAGE FOTODOKUMENTATION — BELEG ${currentReport.id || '-'}`;
- pTitle.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF0F172A' } };
- wsPhotos.getRow(1).height = 24;
-
- wsPhotos.mergeCells('A2:C2');
- const pSub = wsPhotos.getCell('A2');
- pSub.value = `Kunde: ${currentReport.kunde || '-'} • Projekt: ${currentReport.projekt || '-'} • Datum: ${germanDate}`;
- pSub.font = { name: 'Calibri', size: 10, color: { argb: 'FF475569' } };
- wsPhotos.getRow(2).height = 20;
-
- wsPhotos.getRow(3).height = 8;
-
- const pHeaderRow = wsPhotos.getRow(4);
- pHeaderRow.height = 24;
- ['Nr.', 'Beschreibung / Hinweis', 'Aufnahme (Foto)'].forEach((text, i) => {
- const c = pHeaderRow.getCell(i + 1);
- c.value = text;
- c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
- c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
- c.alignment = { vertical: 'middle', horizontal: i === 0 ? 'center' : 'left' };
- c.border = thinBorder;
- });
-
- photos.forEach((photo, idx) => {
- const rowIdx = 5 + idx;
- const r = wsPhotos.getRow(rowIdx);
-
- const origW = photo.width || 800;
- const origH = photo.height || 600;
- const targetW = 360;
- const targetH = Math.round((origH * targetW) / origW);
-
- const rowHeightPt = Math.max(150, Math.round(targetH * 0.78) + 20);
- r.height = rowHeightPt;
-
- const cNr = r.getCell(1);
- cNr.value = `Foto ${idx + 1}`;
- cNr.font = { name: 'Calibri', size: 10, bold: true };
- cNr.alignment = { vertical: 'top', horizontal: 'center' };
- cNr.border = thinBorder;
-
- const cCap = r.getCell(2);
- const capLines = [];
- if (photo.tag) capLines.push(`[${photo.tag.toUpperCase()}]`);
- capLines.push((photo.caption || '').trim() || 'Ohne Beschreibung');
- if (photo.timestamp) capLines.push(`Aufnahme: ${photo.timestamp}`);
- if (photo.gpsText) capLines.push(`GPS: ${photo.gpsText}`);
- cCap.value = capLines.join('\n');
- cCap.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
- cCap.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
- cCap.border = thinBorder;
-
- const cImg = r.getCell(3);
- cImg.border = thinBorder;
-
- try {
- const imageId = workbook.addImage({
- base64: photo.dataUrl.includes(',') ? photo.dataUrl.split(',')[1] : photo.dataUrl,
- extension: 'jpeg'
- });
-
- wsPhotos.addImage(imageId, {
- tl: { col: 2.04, row: rowIdx - 0.94 },
- ext: { width: targetW, height: targetH }
- });
- } catch (imgErr) {
- cImg.value = '[Foto konnte nicht eingebettet werden]';
- }
- });
- }
-
- const safeName = (currentReport.kunde || 'Leistungsnachweis')
- .trim()
- .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')
- .substring(0, 30);
- const filename = `${safeName}_${currentReport.id}_${currentReport.datum || getTodayISO()}.xlsx`;
-
- const buffer = await workbook.xlsx.writeBuffer();
- return { buffer, filename };
- }
-
- async function exportToExcel() {
- try {
- showToast('Excel-Datei (.xlsx) wird erstellt...', 'info');
- const result = await createExcelBufferAndFilename();
- if (!result) {
- showToast('Excel-Bibliothek wird noch geladen oder ist offline nicht verfügbar.', 'error');
- return;
- }
-
- const blob = new Blob([result.buffer], {
- type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
- });
- const url = URL.createObjectURL(blob);
- const a = document.createElement('a');
- a.href = url;
- a.download = result.filename;
- document.body.appendChild(a);
- a.click();
- document.body.removeChild(a);
- setTimeout(() => URL.revokeObjectURL(url), 1000);
-
- const pCount = Array.isArray(currentReport.fotos) ? currentReport.fotos.length : 0;
- showToast(
- pCount > 0
- ? `Excel-Datei inkl. ${pCount} eingebettetem/n Foto(s) erstellt.`
- : `Excel-Datei „${result.filename}“ erstellt.`,
- 'success'
- );
- } catch (err) {
- console.error(err);
- showToast('Fehler beim Erstellen der Excel-Datei.', 'error');
- }
- }
-
- // =========================================================================
- // CSV-EXPORT
- // =========================================================================
- function exportToCsv() {
- const sep = ';';
- const escCsv = (val) => {
- const s = String(val ?? '').replace(/\r?\n/g, ' ');
- if (s.includes(sep) || s.includes('"')) {
- return `"${s.replace(/"/g, '""')}"`;
- }
- return s;
- };
-
- const germanDate = formatDateGerman(currentReport.datum);
- const lines = [
- ['Beleg-Nr.', 'Datum', 'Kunde', 'Projekt', 'Einsatzort / Adresse'].map(escCsv).join(sep),
- [currentReport.id, germanDate, currentReport.kunde, currentReport.projekt, currentReport.adresse].map(escCsv).join(sep),
- '',
- ['Pos.', 'Startzeit', 'Endezeit', 'Pause (Min.)', 'Arbeitszeit (HH:MM)', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'].map(escCsv).join(sep)
- ];
-
- let totalNetMinutes = 0;
- currentReport.positionen.forEach((pos, idx) => {
- const isPauschalePos = pos.qualifikation === 'pauschale';
- const net = isPauschalePos ? null : calculateNetMinutes(pos);
- if (!isPauschalePos && net !== null && net > 0) totalNetMinutes += net;
-
- const hhmm = isPauschalePos
- ? 'Pauschal'
- : (net !== null
- ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')}`
- : '');
- const qualMeta = getQualificationMeta(pos.qualifikation);
-
- lines.push([
- idx + 1,
- isPauschalePos ? '' : pos.startzeit,
- isPauschalePos ? '' : pos.endezeit,
- isPauschalePos ? '' : (parseInt(pos.pause, 10) || 0),
- hhmm,
- qualMeta.label,
- pos.taetigkeit,
- pos.material,
- pos.sonstiges
- ].map(escCsv).join(sep));
- });
-
- const totalHHMM = `${String(Math.floor(totalNetMinutes / 60)).padStart(2, '0')}:${String(totalNetMinutes % 60).padStart(2, '0')}`;
- lines.push('');
- lines.push(['GESAMT', '', '', '', totalHHMM, '', '', '', ''].map(escCsv).join(sep));
-
- const csvContent = '\uFEFF' + lines.join('\r\n');
- const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
- const url = URL.createObjectURL(blob);
-
- const safeName = (currentReport.kunde || 'Leistungsnachweis')
- .trim()
- .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')
- .substring(0, 30);
-
- const a = document.createElement('a');
- a.href = url;
- a.download = `${safeName}_${currentReport.id}_${currentReport.datum || getTodayISO()}.csv`;
- document.body.appendChild(a);
- a.click();
- document.body.removeChild(a);
- URL.revokeObjectURL(url);
-
- showToast('CSV-Datei erfolgreich exportiert.', 'success');
- }
-
- // =========================================================================
- // TEILEN-FUNKTION (WEB SHARE API MIT WORD/EXCEL-DATEI & FOTOS + FALLBACK-MODAL)
+ // TEILEN / WHATSAPP / E-MAIL / ZWISCHENABLAGE
  // =========================================================================
  function buildShareSummaryText() {
- const germanDate = formatDateGerman(currentReport.datum);
- const bill = getReportBillingTotals(currentReport);
- const dur = formatDuration(bill.totalNetMinutes);
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
- const comp = masterData.company || DEFAULT_COMPANY_DATA;
-
- const lines = [
- `${comp.name || 'LEISTUNGSNACHWEIS'} — ${currentReport.id || '-'}`,
- `Datum: ${germanDate}`
- ];
-
- if ((currentReport.kunde || '').trim()) lines.push(`Kunde: ${currentReport.kunde.trim()}`);
- if ((currentReport.projekt || '').trim()) lines.push(`Projekt: ${currentReport.projekt.trim()}`);
- if ((currentReport.adresse || '').trim()) lines.push(`Einsatzort: ${currentReport.adresse.trim().replace(/\r?\n/g, ', ')}`);
-
+ const lines = [];
+ lines.push(`*LEISTUNGSNACHWEIS ${currentReport.id || ''}*`);
+ lines.push(`Datum: ${formatDateGerman(currentReport.datum)}`);
+ if (currentReport.kunde) lines.push(`Kunde: ${currentReport.kunde}`);
+ if (currentReport.projekt) lines.push(`Projekt: ${currentReport.projekt}`);
+ if (currentReport.ort) lines.push(`Einsatzort: ${currentReport.ort}`);
  lines.push('');
- lines.push('Ausgeführte Positionen:');
 
- currentReport.positionen.forEach((pos, idx) => {
- const isPauschalePos = pos.qualifikation === 'pauschale';
- const net = isPauschalePos ? null : calculateNetMinutes(pos);
- const posDur = net !== null
- ? `${String(Math.floor(net / 60)).padStart(2, '0')}:${String(net % 60).padStart(2, '0')} Std.`
- : '--:--';
- const pMins = parseInt(pos.pause, 10) || 0;
- const pausePart = pMins > 0 ? `, Pause ${pMins} Min.` : '';
- const timePart = isPauschalePos
- ? ' (Pauschale)'
- : ((pos.startzeit || pos.endezeit) ? ` (${pos.startzeit || '?'}–${pos.endezeit || '?'}${pausePart}, ${posDur})` : '');
- const qualMeta = getQualificationMeta(pos.qualifikation);
- const taskPart = (pos.taetigkeit || '').trim() || 'Ohne Tätigkeitsbeschreibung';
- lines.push(`${idx + 1}. [${qualMeta.label}] ${taskPart}${timePart}`);
- if ((pos.material || '').trim()) {
- lines.push(` Material: ${pos.material.trim().replace(/\r?\n/g, ', ')}`);
- }
+ let totalMins = 0;
+ (currentReport.positionen || []).forEach((pos, idx) => {
+ const m = calculateNetMinutes(pos);
+ if (m !== null && m > 0) totalMins += m;
+ const dur = formatDuration(m);
+ const timeInfo = pos.start && pos.ende ? ` (${pos.start}–${pos.ende}, ${dur.hhmm} Std.)` : (m ? ` (${dur.hhmm} Std.)` : '');
+ lines.push(`${idx + 1}. ${pos.taetigkeit || 'Tätigkeit'}${timeInfo}`);
+ if (pos.material) lines.push(`   Material: ${pos.material}`);
+ if (pos.sonstiges) lines.push(`   Hinweis: ${pos.sonstiges}`);
  });
 
+ const totalDur = formatDuration(totalMins);
  lines.push('');
- lines.push(`Gesamt-Arbeitszeit: ${dur.hhmm} (${dur.decimal})`);
+ lines.push(`*Gesamtzeit: ${totalDur.hhmm} Std. (${totalDur.decimal})*`);
+
  if (uiPrefs.showPrices) {
- lines.push(`Gesamtbetrag (inkl. ${bill.vatRate} % MwSt.): ${formatEuro(bill.totalGross)}`);
+ const bill = calculateBillingSummary();
+ lines.push(`Nettosumme: ${formatCurrency(bill.netTotal)}`);
+ lines.push(`Bruttosumme (inkl. ${bill.vatRate}% MwSt.): ${formatCurrency(bill.grossTotal)}`);
  }
+
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
  if (photos.length > 0) {
- lines.push(`Foto-Dokumentation: ${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'} angehängt`);
+ lines.push(`Fotodokumentation: ${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'} angehängt`);
  }
 
  return lines.join('\n');
  }
 
  function openShareModal(summaryText) {
- const modal = document.getElementById('share-modal');
+ openOutputHubModal(true);
+ if (summaryText) {
  const textarea = document.getElementById('share-preview-text');
- const attachBox = document.getElementById('share-attachments-box');
- const attachLabel = document.getElementById('share-attachments-label');
- const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
-
- textarea.value = summaryText;
-
- if (photos.length > 0) {
- attachBox.classList.remove('hidden');
- attachLabel.textContent = `${photos.length} ${photos.length === 1 ? 'Foto ist' : 'Fotos sind'} am Beleg angehängt (in Word & Excel direkt eingebettet):`;
- } else {
- attachBox.classList.add('hidden');
+ if (textarea) textarea.value = summaryText;
  }
-
- modal.classList.remove('hidden');
- modal.classList.add('flex');
- refreshIcons();
  }
 
  function closeShareModal() {
- const modal = document.getElementById('share-modal');
- modal.classList.add('hidden');
- modal.classList.remove('flex');
+ closeOutputHubModal();
  }
 
  async function shareCurrentReport() {
@@ -7197,15 +6795,47 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  document.getElementById('btn-next-day-report').addEventListener('click', startNextDayReport);
 
  document.getElementById('btn-export-word').addEventListener('click', openWordExportModal);
- document.getElementById('btn-mobile-word').addEventListener('click', openWordExportModal);
- document.getElementById('close-word-modal-btn').addEventListener('click', closeWordExportModal);
- document.getElementById('cancel-word-modal-btn').addEventListener('click', closeWordExportModal);
- document.getElementById('word-export-modal').addEventListener('click', (e) => {
- if (e.target.id === 'word-export-modal') closeWordExportModal();
+ document.getElementById('btn-desktop-open-output-hub')?.addEventListener('click', () => openOutputHubModal(false));
+ document.getElementById('btn-mobile-output-hub')?.addEventListener('click', () => openOutputHubModal(false));
+ document.getElementById('close-output-hub-btn').addEventListener('click', closeOutputHubModal);
+ document.getElementById('cancel-output-hub-btn').addEventListener('click', closeOutputHubModal);
+ document.getElementById('output-hub-modal').addEventListener('click', (e) => {
+ if (e.target.id === 'output-hub-modal') closeOutputHubModal();
  });
- document.getElementById('btn-word-mode-full').addEventListener('click', () => exportToWord('full'));
- document.getElementById('btn-word-mode-duration').addEventListener('click', () => exportToWord('duration_only'));
- document.getElementById('btn-word-mode-none').addEventListener('click', () => exportToWord('none'));
+ document.querySelectorAll('#hub-time-mode-group .hub-time-btn').forEach((btn) => {
+ btn.addEventListener('click', () => {
+ uiPrefs.wordTimeMode = btn.dataset.hubTimeMode || 'full';
+ savePrefs();
+ refreshOutputHubChecklist();
+ });
+ });
+ document.getElementById('hub-toggle-prices')?.addEventListener('change', (e) => {
+ uiPrefs.showPrices = Boolean(e.target.checked);
+ savePrefs();
+ renderBillingFields();
+ renderPositions();
+ refreshOutputHubChecklist();
+ });
+ document.getElementById('hub-toggle-preview-btn')?.addEventListener('click', () => {
+ document.getElementById('hub-share-preview-box')?.classList.toggle('hidden');
+ });
+ document.getElementById('hub-btn-word')?.addEventListener('click', () => exportToWord(uiPrefs.wordTimeMode || 'full'));
+ document.getElementById('hub-btn-excel')?.addEventListener('click', () => {
+ closeOutputHubModal();
+ exportToExcel();
+ });
+ document.getElementById('hub-btn-print')?.addEventListener('click', () => {
+ closeOutputHubModal();
+ syncHeaderPrintMirrors();
+ window.print();
+ });
+ document.getElementById('hub-btn-csv')?.addEventListener('click', () => {
+ closeOutputHubModal();
+ exportToCsv();
+ });
+ document.getElementById('hub-btn-native-share')?.addEventListener('click', () => {
+ shareCurrentReport();
+ });
 
  document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
  const btnMobExcel = document.getElementById('btn-mobile-excel');
@@ -7253,22 +6883,17 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  else if (act === 'print') {
  syncHeaderPrintMirrors();
  window.print();
+ } else if (act === 'output-hub') {
+ openOutputHubModal(false);
  }
  });
  });
  }
  document.getElementById('btn-export-csv').addEventListener('click', exportToCsv);
- document.getElementById('btn-share-report').addEventListener('click', shareCurrentReport);
- document.getElementById('btn-mobile-share').addEventListener('click', shareCurrentReport);
+ document.getElementById('btn-share-report').addEventListener('click', () => openOutputHubModal(true));
  document.getElementById('btn-print').addEventListener('click', () => {
  syncHeaderPrintMirrors();
  window.print();
- });
-
- // Teilen-Modal Buttons
- document.getElementById('close-share-modal-btn').addEventListener('click', closeShareModal);
- document.getElementById('share-modal').addEventListener('click', (e) => {
- if (e.target.id === 'share-modal') closeShareModal();
  });
 
  document.getElementById('btn-share-download-photos').addEventListener('click', downloadAllPhotos);
@@ -7303,6 +6928,12 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  document.getElementById('close-history-footer-btn').addEventListener('click', closeHistoryDrawer);
  document.getElementById('history-backdrop').addEventListener('click', closeHistoryDrawer);
  document.getElementById('history-search').addEventListener('input', (e) => renderHistoryList(e.target.value));
+ document.getElementById('history-filter-chips')?.addEventListener('click', (e) => {
+ const chip = e.target.closest('button[data-hist-filter]');
+ if (!chip) return;
+ activeHistoryFilter = chip.dataset.histFilter;
+ renderHistoryList(document.getElementById('history-search').value);
+ });
 
  document.getElementById('history-list').addEventListener('click', async (e) => {
  const btn = e.target.closest('button[data-hist-action]');
@@ -7312,7 +6943,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  const found = savedReports.find((r) => r.id === id);
  if (!found) return;
 
- if (action === 'load') {
+ if (action === 'load' || action === 'export') {
  signatureEditMode.contractor = false;
  signatureEditMode.customer = false;
  currentReport = JSON.parse(JSON.stringify(found));
@@ -7342,7 +6973,11 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  renderSignatures();
  updateArchiveBadge();
  closeHistoryDrawer();
+ if (action === 'export') {
+ openOutputHubModal(false);
+ } else {
  showToast(`Nachweis (${found.id}) geladen.`, 'info');
+ }
  } else if (action === 'duplicate') {
  const dup = JSON.parse(JSON.stringify(found));
  dup.id = generateNextDocumentId(true);
@@ -7398,8 +7033,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  } else if (e.key === 'Escape') {
  closeHistoryDrawer();
  closeMasterDataDrawer();
- closeWordExportModal();
- closeShareModal();
+ closeOutputHubModal();
  closeLightbox();
  if (typeof closeMobileMoreDropdown === 'function') closeMobileMoreDropdown();
  }

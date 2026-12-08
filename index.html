@@ -2358,7 +2358,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  updateArchiveBadge();
  return true;
  } catch (e) {
- showToast('Browser-Speicher voll! Bitte alte Nachweise löschen oder Fotos reduzieren.', 'warning');
+ showToast('Browser-Speicher voll! Bitte im Tab „Sicherung“ exportieren und alte Belege mit Fotos löschen.', 'warning');
  return false;
  }
  }
@@ -5580,6 +5580,436 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  }
 
  // =========================================================================
+ // EXCEL-EXPORT (.XLSX) & CSV-EXPORT (.CSV)
+ // =========================================================================
+ async function createExcelBufferAndFilename() {
+ if (typeof window.ExcelJS === 'undefined') return null;
+
+ const workbook = new window.ExcelJS.Workbook();
+ const comp = masterData.company || DEFAULT_COMPANY_DATA;
+ workbook.creator = comp.name || 'Leistungsnachweis';
+ workbook.created = new Date();
+
+ const sheet = workbook.addWorksheet('Leistungsnachweis', {
+ pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+ });
+
+ const germanDate = formatDateGerman(currentReport.datum);
+ const bill = getReportBillingTotals(currentReport);
+ const totalDur = formatDuration(bill.totalNetMinutes);
+
+ sheet.columns = [
+ { width: 7 },   // Pos.
+ { width: 11 },  // Start
+ { width: 11 },  // Ende
+ { width: 12 },  // Pause
+ { width: 14 },  // Dauer
+ { width: 18 },  // Qualifikation
+ { width: 38 },  // Tätigkeit
+ { width: 30 },  // Material
+ { width: 26 }   // Sonstiges
+ ];
+
+ // Kopfbereich Firma & Beleg
+ sheet.mergeCells('A1:F1');
+ sheet.getCell('A1').value = comp.name || DEFAULT_COMPANY_DATA.name;
+ sheet.getCell('A1').font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
+
+ sheet.mergeCells('G1:I1');
+ sheet.getCell('G1').value = `LEISTUNGSNACHWEIS ${currentReport.id || ''}`;
+ sheet.getCell('G1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F172A' } };
+ sheet.getCell('G1').alignment = { horizontal: 'right' };
+
+ sheet.mergeCells('A2:F2');
+ sheet.getCell('A2').value = [comp.street, comp.city, comp.phone ? `Tel.: ${comp.phone}` : '', comp.email].filter(Boolean).join('  •  ');
+ sheet.getCell('A2').font = { name: 'Calibri', size: 10, color: { argb: 'FF64748B' } };
+
+ sheet.mergeCells('G2:I2');
+ sheet.getCell('G2').value = `Datum: ${germanDate}`;
+ sheet.getCell('G2').font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E293B' } };
+ sheet.getCell('G2').alignment = { horizontal: 'right' };
+
+ // Auftragsinformationen
+ const metaRows = [
+ ['Kunde / Auftraggeber:', (currentReport.kunde || '').trim() || '-'],
+ ['Projekt / Bauvorhaben:', (currentReport.projekt || '').trim() || '-'],
+ ['Einsatzort / Adresse:', ((currentReport.adresse || '').trim() || '-').replace(/\r?\n/g, ', ')]
+ ];
+ metaRows.forEach((mRow, idx) => {
+ const rNum = 4 + idx;
+ sheet.mergeCells(`A${rNum}:B${rNum}`);
+ sheet.getCell(`A${rNum}`).value = mRow[0];
+ sheet.getCell(`A${rNum}`).font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF475569' } };
+ sheet.getCell(`A${rNum}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+
+ sheet.mergeCells(`C${rNum}:I${rNum}`);
+ sheet.getCell(`C${rNum}`).value = mRow[1];
+ sheet.getCell(`C${rNum}`).font = { name: 'Calibri', size: 10, bold: idx === 0, color: { argb: 'FF0F172A' } };
+ sheet.getCell(`C${rNum}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+
+ for (let c = 1; c <= 9; c++) {
+ sheet.getRow(rNum).getCell(c).border = {
+ top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+ bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+ left: c === 1 ? { style: 'thin', color: { argb: 'FFE2E8F0' } } : undefined,
+ right: c === 9 ? { style: 'thin', color: { argb: 'FFE2E8F0' } } : undefined
+ };
+ }
+ });
+
+ // Tabellenkopf Positionen
+ const headerRowNum = 8;
+ const headers = ['Pos.', 'Start', 'Ende', 'Pause (Min.)', 'Arbeitszeit', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges'];
+ const headerRow = sheet.getRow(headerRowNum);
+ headerRow.height = 24;
+ headers.forEach((hText, idx) => {
+ const cell = headerRow.getCell(idx + 1);
+ cell.value = hText;
+ cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+ cell.alignment = { vertical: 'middle', horizontal: idx <= 4 ? 'center' : 'left', wrapText: true };
+ });
+
+ // Positionszeilen
+ let curRow = headerRowNum + 1;
+ (currentReport.positionen || []).forEach((pos, idx) => {
+ const isPauschale = pos.qualifikation === 'pauschale';
+ const net = isPauschale ? null : calculateNetMinutes(pos);
+ const durObj = formatDuration(net);
+ const qualMeta = getQualificationMeta(pos.qualifikation);
+ const qualRate = getQualificationRate(pos.qualifikation, currentReport);
+ const qualText = uiPrefs.showPrices
+ ? `${qualMeta.label} (${formatEuro(qualRate)}${isPauschale ? ' pauschal' : '/Std.'})`
+ : qualMeta.label;
+ const pauseVal = isPauschale ? '-' : ((parseInt(pos.pause, 10) || 0) > 0 ? parseInt(pos.pause, 10) : 0);
+
+ const row = sheet.getRow(curRow);
+ const vals = [
+ idx + 1,
+ isPauschale ? '-' : (pos.startzeit || '-'),
+ isPauschale ? '-' : (pos.endezeit || '-'),
+ pauseVal,
+ isPauschale ? 'Pauschale' : `${durObj.hhmm} (${durObj.decimal})`,
+ qualText,
+ (pos.taetigkeit || '').trim() || '-',
+ (pos.material || '').trim() || '-',
+ (pos.sonstiges || '').trim() || '-'
+ ];
+
+ vals.forEach((v, cIdx) => {
+ const cell = row.getCell(cIdx + 1);
+ cell.value = v;
+ cell.font = {
+ name: 'Calibri',
+ size: 10,
+ bold: cIdx === 0 || cIdx === 4,
+ color: { argb: cIdx === 4 ? 'FF1D4ED8' : 'FF1E293B' }
+ };
+ if (idx % 2 === 1) {
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+ }
+ cell.alignment = {
+ vertical: 'top',
+ horizontal: cIdx <= 4 ? 'center' : 'left',
+ wrapText: true
+ };
+ cell.border = {
+ top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+ bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+ left: { style: 'thin', color: { argb: 'FFF1F5F9' } },
+ right: { style: 'thin', color: { argb: 'FFF1F5F9' } }
+ };
+ });
+
+ const maxLines = Math.max(
+ 1,
+ ...[pos.taetigkeit, pos.material, pos.sonstiges].map((t) => String(t || '').split(/\r?\n/).length)
+ );
+ row.height = Math.max(22, maxLines * 15 + 6);
+ curRow++;
+ });
+
+ // Summenzeile Arbeitszeit
+ const sumRow = sheet.getRow(curRow);
+ sumRow.height = 24;
+ sheet.mergeCells(`A${curRow}:D${curRow}`);
+ sumRow.getCell(1).value = `GESAMT (${(currentReport.positionen || []).length} Positionen):`;
+ sumRow.getCell(1).alignment = { horizontal: 'right', vertical: 'middle' };
+
+ sumRow.getCell(5).value = `${totalDur.hhmm} (${totalDur.decimal})`;
+ sumRow.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
+
+ sheet.mergeCells(`F${curRow}:I${curRow}`);
+ sumRow.getCell(6).value = uiPrefs.roundTo15 ? 'Inkl. 15-Minuten-Rundung' : 'Minutengenaue Erfassung';
+ sumRow.getCell(6).alignment = { horizontal: 'left', vertical: 'middle' };
+
+ for (let c = 1; c <= 9; c++) {
+ const cell = sumRow.getCell(c);
+ cell.font = { name: 'Calibri', size: 10, bold: c <= 5, italic: c >= 6, color: { argb: c <= 5 ? 'FF1E3A8A' : 'FF64748B' } };
+ cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+ cell.border = {
+ top: { style: 'medium', color: { argb: 'FF1E3A8A' } },
+ bottom: { style: 'medium', color: { argb: 'FF1E3A8A' } }
+ };
+ }
+ curRow += 2;
+
+ // Optionale Abrechnung / Preise
+ if (uiPrefs.showPrices) {
+ const priceLines = [
+ ['Arbeitslohn (netto):', bill.laborNet],
+ ['Anfahrt / Fahrtkosten (netto):', bill.travelCost],
+ ['Materialpauschale / -kosten (netto):', bill.materialCost],
+ ['Zwischensumme Netto:', bill.totalNet],
+ [`zzgl. ${bill.vatRate} % MwSt.:`, bill.vatAmount],
+ ['GESAMTBETRAG BRUTTO:', bill.totalGross]
+ ];
+ priceLines.forEach(([label, amount], pIdx) => {
+ const r = sheet.getRow(curRow);
+ const isTotal = pIdx === priceLines.length - 1;
+ const isSubtotal = pIdx === 3;
+ r.height = isTotal ? 23 : 20;
+ sheet.mergeCells(`F${curRow}:H${curRow}`);
+ r.getCell(6).value = label;
+ r.getCell(6).alignment = { horizontal: 'right', vertical: 'middle' };
+ r.getCell(9).value = amount;
+ r.getCell(9).numFmt = '#,##0.00 "€"';
+ r.getCell(9).alignment = { horizontal: 'right', vertical: 'middle' };
+
+ for (let c = 6; c <= 9; c++) {
+ const cell = r.getCell(c);
+ cell.font = {
+ name: 'Calibri',
+ size: isTotal ? 11 : 10,
+ bold: isTotal || isSubtotal,
+ color: { argb: isTotal ? 'FF065F46' : 'FF0F172A' }
+ };
+ cell.fill = {
+ type: 'pattern',
+ pattern: 'solid',
+ fgColor: { argb: isTotal ? 'FFECFDF5' : (isSubtotal ? 'FFF8FAFC' : 'FFFFFFFF') }
+ };
+ cell.border = {
+ top: { style: isTotal || isSubtotal ? 'thin' : 'hair', color: { argb: 'FFCBD5E1' } },
+ bottom: { style: isTotal ? 'double' : 'thin', color: { argb: isTotal ? 'FF059669' : 'FFCBD5E1' } }
+ };
+ }
+ curRow++;
+ });
+ curRow++;
+ }
+
+ // Unterschriften einbetten (falls vorhanden)
+ const sigs = currentReport.signatures || {};
+ const hasContrSig = Boolean(sigs.contractor && sigs.contractor.includes(','));
+ const hasCustSig = Boolean(sigs.customer && sigs.customer.includes(','));
+
+ sheet.mergeCells(`A${curRow}:D${curRow}`);
+ sheet.getCell(`A${curRow}`).value = `Auftragnehmer: ${sigs.contractorPlaceDate || buildDefaultSignaturePlaceDate('contractor', currentReport)}`;
+ sheet.getCell(`A${curRow}`).font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF475569' } };
+
+ sheet.mergeCells(`F${curRow}:I${curRow}`);
+ sheet.getCell(`F${curRow}`).value = `Auftraggeber: ${sigs.customerPlaceDate || buildDefaultSignaturePlaceDate('customer', currentReport)}`;
+ sheet.getCell(`F${curRow}`).font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF475569' } };
+
+ const sigImgRow = curRow + 1;
+ sheet.getRow(sigImgRow).height = 56;
+
+ if (hasContrSig) {
+ try {
+ const imgId = workbook.addImage({ base64: sigs.contractor, extension: 'png' });
+ sheet.addImage(imgId, {
+ tl: { col: 0.2, row: sigImgRow - 0.9 },
+ ext: { width: 170, height: 55 }
+ });
+ } catch (e) {}
+ }
+ if (hasCustSig) {
+ try {
+ const imgId = workbook.addImage({ base64: sigs.customer, extension: 'png' });
+ sheet.addImage(imgId, {
+ tl: { col: 5.2, row: sigImgRow - 0.9 },
+ ext: { width: 170, height: 55 }
+ });
+ } catch (e) {}
+ }
+
+ const sigLineRow = sigImgRow + 1;
+ sheet.mergeCells(`A${sigLineRow}:D${sigLineRow}`);
+ sheet.getCell(`A${sigLineRow}`).value = `Unterschrift ${comp.name || DEFAULT_COMPANY_DATA.name}`;
+ sheet.getCell(`A${sigLineRow}`).font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
+ sheet.getCell(`A${sigLineRow}`).border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } };
+
+ sheet.mergeCells(`F${sigLineRow}:I${sigLineRow}`);
+ sheet.getCell(`F${sigLineRow}`).value = 'Unterschrift Auftraggeber (Kunde)';
+ sheet.getCell(`F${sigLineRow}`).font = { name: 'Calibri', size: 9, color: { argb: 'FF64748B' } };
+ sheet.getCell(`F${sigLineRow}`).border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } };
+
+ // Zweites Arbeitsblatt für Fotodokumentation (falls Fotos vorhanden)
+ const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
+ if (photos.length > 0) {
+ const photoSheet = workbook.addWorksheet('Fotodokumentation');
+ photoSheet.columns = [
+ { width: 10 },
+ { width: 42 },
+ { width: 52 }
+ ];
+
+ photoSheet.mergeCells('A1:C1');
+ photoSheet.getCell('A1').value = `FOTODOKUMENTATION – BELEG ${currentReport.id || ''} (${germanDate})`;
+ photoSheet.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF1E3A8A' } };
+ photoSheet.getRow(1).height = 24;
+
+ const pHead = photoSheet.getRow(3);
+ pHead.height = 22;
+ ['Nr.', 'Beschreibung & Aufnahmedaten', 'Foto-Nachweis'].forEach((lbl, idx) => {
+ const c = pHead.getCell(idx + 1);
+ c.value = lbl;
+ c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+ c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+ c.alignment = { vertical: 'middle', horizontal: idx === 0 ? 'center' : 'left' };
+ });
+
+ let pRowIdx = 4;
+ photos.forEach((photo, idx) => {
+ const r = photoSheet.getRow(pRowIdx);
+ r.height = 175;
+ r.getCell(1).value = `Foto ${idx + 1}`;
+ r.getCell(1).font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
+ r.getCell(1).alignment = { vertical: 'top', horizontal: 'center' };
+
+ const tagPart = photo.tag ? `[${photo.tag.toUpperCase()}]\n` : '';
+ const metaPart = [photo.timestamp, photo.gpsText ? `GPS: ${photo.gpsText}` : ''].filter(Boolean).join(' • ');
+ r.getCell(2).value = `${tagPart}${(photo.caption || '').trim() || 'Ohne Beschreibung'}${metaPart ? `\n\n(${metaPart})` : ''}`;
+ r.getCell(2).font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+ r.getCell(2).alignment = { vertical: 'top', wrapText: true };
+
+ for (let c = 1; c <= 3; c++) {
+ r.getCell(c).border = {
+ top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+ bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+ left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+ right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+ };
+ }
+
+ if (photo.dataUrl && photo.dataUrl.includes(',')) {
+ try {
+ const extMatch = photo.dataUrl.match(/^data:image\/(png|jpe?g)/i);
+ const ext = extMatch && extMatch[1].toLowerCase() === 'png' ? 'png' : 'jpeg';
+ const origW = photo.width || 800;
+ const origH = photo.height || 600;
+ const targetH = 215;
+ const targetW = Math.min(340, Math.round((origW * targetH) / origH));
+
+ const imgId = workbook.addImage({ base64: photo.dataUrl, extension: ext });
+ photoSheet.addImage(imgId, {
+ tl: { col: 2.08, row: pRowIdx - 0.92 },
+ ext: { width: targetW, height: targetH }
+ });
+ } catch (e) {}
+ }
+ pRowIdx++;
+ });
+ }
+
+ const safeName = (currentReport.kunde || 'Leistungsnachweis')
+ .trim()
+ .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')
+ .substring(0, 30);
+ const filename = `${safeName}_${currentReport.id}_${currentReport.datum || getTodayISO()}.xlsx`;
+
+ const buffer = await workbook.xlsx.writeBuffer();
+ return { buffer, filename };
+ }
+
+ async function exportToExcel() {
+ try {
+ showToast('Excel-Arbeitsmappe (.xlsx) wird erstellt...', 'info');
+ const result = await createExcelBufferAndFilename();
+ if (!result) {
+ showToast('Excel-Modul wird noch geladen oder ist offline nicht verfügbar.', 'error');
+ return;
+ }
+ const blob = new Blob([result.buffer], {
+ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+ });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = result.filename;
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+ setTimeout(() => URL.revokeObjectURL(url), 1000);
+ showToast(`Excel-Datei „${result.filename}“ erstellt.`, 'success');
+ } catch (err) {
+ console.error(err);
+ showToast('Fehler beim Erstellen der Excel-Datei.', 'error');
+ }
+ }
+
+ function exportToCsv() {
+ const escapeCsvCell = (val) => {
+ const str = String(val ?? '').replace(/\r?\n/g, ' ');
+ if (str.includes(';') || str.includes('"') || str.includes('\n')) {
+ return `"${str.replace(/"/g, '""')}"`;
+ }
+ return str;
+ };
+
+ const germanDate = formatDateGerman(currentReport.datum);
+ const rows = [
+ ['Beleg-Nr.', 'Datum', 'Kunde', 'Projekt', 'Einsatzort', 'Pos.', 'Start', 'Ende', 'Pause (Min.)', 'Dauer (HH:MM)', 'Dezimalstunden', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
+ ];
+
+ (currentReport.positionen || []).forEach((pos, idx) => {
+ const isPauschale = pos.qualifikation === 'pauschale';
+ const net = isPauschale ? null : calculateNetMinutes(pos);
+ const durObj = formatDuration(net);
+ const qualMeta = getQualificationMeta(pos.qualifikation);
+ const decStr = isPauschale ? '0,00' : (net !== null ? (net / 60).toFixed(2).replace('.', ',') : '0,00');
+
+ rows.push([
+ currentReport.id || '',
+ germanDate,
+ currentReport.kunde || '',
+ currentReport.projekt || '',
+ (currentReport.adresse || '').replace(/\r?\n/g, ', '),
+ idx + 1,
+ isPauschale ? '' : (pos.startzeit || ''),
+ isPauschale ? '' : (pos.endezeit || ''),
+ isPauschale ? 0 : (parseInt(pos.pause, 10) || 0),
+ isPauschale ? 'Pauschale' : durObj.hhmm.replace(' Std.', ''),
+ decStr,
+ qualMeta.label,
+ pos.taetigkeit || '',
+ pos.material || '',
+ pos.sonstiges || ''
+ ]);
+ });
+
+ const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(';')).join('\r\n');
+ const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+ const url = URL.createObjectURL(blob);
+
+ const safeName = (currentReport.kunde || 'Leistungsnachweis')
+ .trim()
+ .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')
+ .substring(0, 30);
+ const filename = `${safeName}_${currentReport.id}_${currentReport.datum || getTodayISO()}.csv`;
+
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = filename;
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+ setTimeout(() => URL.revokeObjectURL(url), 1000);
+ showToast(`CSV-Datei „${filename}“ heruntergeladen.`, 'success');
+ }
+
+ // =========================================================================
  // TEILEN / WHATSAPP / E-MAIL / ZWISCHENABLAGE
  // =========================================================================
  function buildShareSummaryText() {
@@ -5588,15 +6018,18 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  lines.push(`Datum: ${formatDateGerman(currentReport.datum)}`);
  if (currentReport.kunde) lines.push(`Kunde: ${currentReport.kunde}`);
  if (currentReport.projekt) lines.push(`Projekt: ${currentReport.projekt}`);
- if (currentReport.ort) lines.push(`Einsatzort: ${currentReport.ort}`);
+ if (currentReport.adresse) lines.push(`Einsatzort: ${currentReport.adresse.replace(/\r?\n/g, ', ')}`);
  lines.push('');
 
  let totalMins = 0;
  (currentReport.positionen || []).forEach((pos, idx) => {
- const m = calculateNetMinutes(pos);
- if (m !== null && m > 0) totalMins += m;
+ const isPauschale = pos.qualifikation === 'pauschale';
+ const m = isPauschale ? null : calculateNetMinutes(pos);
+ if (!isPauschale && m !== null && m > 0) totalMins += m;
  const dur = formatDuration(m);
- const timeInfo = pos.start && pos.ende ? ` (${pos.start}–${pos.ende}, ${dur.hhmm} Std.)` : (m ? ` (${dur.hhmm} Std.)` : '');
+ const timeInfo = isPauschale
+ ? ' (Pauschale)'
+ : (pos.startzeit && pos.endezeit ? ` (${pos.startzeit}–${pos.endezeit}, ${dur.hhmm})` : (m ? ` (${dur.hhmm})` : ''));
  lines.push(`${idx + 1}. ${pos.taetigkeit || 'Tätigkeit'}${timeInfo}`);
  if (pos.material) lines.push(`   Material: ${pos.material}`);
  if (pos.sonstiges) lines.push(`   Hinweis: ${pos.sonstiges}`);
@@ -5604,12 +6037,12 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  const totalDur = formatDuration(totalMins);
  lines.push('');
- lines.push(`*Gesamtzeit: ${totalDur.hhmm} Std. (${totalDur.decimal})*`);
+ lines.push(`*Gesamtzeit: ${totalDur.hhmm} (${totalDur.decimal})*`);
 
  if (uiPrefs.showPrices) {
- const bill = calculateBillingSummary();
- lines.push(`Nettosumme: ${formatCurrency(bill.netTotal)}`);
- lines.push(`Bruttosumme (inkl. ${bill.vatRate}% MwSt.): ${formatCurrency(bill.grossTotal)}`);
+ const bill = getReportBillingTotals(currentReport);
+ lines.push(`Nettosumme: ${formatEuro(bill.totalNet)}`);
+ lines.push(`Bruttosumme (inkl. ${bill.vatRate} % MwSt.): ${formatEuro(bill.totalGross)}`);
  }
 
  const photos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
@@ -6838,8 +7271,6 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  });
 
  document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
- const btnMobExcel = document.getElementById('btn-mobile-excel');
- if (btnMobExcel) btnMobExcel.addEventListener('click', exportToExcel);
 
  // Mobile Top-Header & Overflow-Menü
  const btnMobTopNew = document.getElementById('btn-mobile-top-new');
@@ -7352,7 +7783,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  } else {
  const localTs = new Date(savedReports[idx].updatedAt || 0).getTime();
  const remoteTs = new Date(normalized.updatedAt || 0).getTime();
- if (remoteTs > localTs) {
+ if (remoteTs > localTs + 3000) {
  savedReports[idx] = normalized;
  changed = true;
  }
@@ -7391,7 +7822,7 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  } else {
  const localTs = new Date(savedReports[idx].updatedAt || 0).getTime();
  const remoteTs = new Date(normalized.updatedAt || 0).getTime();
- if (remoteTs > localTs) {
+ if (remoteTs > localTs + 3000) {
  savedReports[idx] = normalized;
  changed = true;
  }

@@ -912,7 +912,8 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  <!-- Top-Header (kompakt auf Mobilgeräten, voll auf Desktop) -->
  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
- <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+ <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+ <!-- Links: Marke, Titel & kompakte Status-Badges -->
  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
  <button id="btn-header-logo-click" type="button" title="Firmendaten & Logo bearbeiten" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm overflow-hidden p-1 hover:border-brand-300 transition-soft shrink-0">
  <div id="app-header-logo-container" class="w-full h-full flex items-center justify-center"></div>
@@ -920,17 +921,17 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  <div class="min-w-0">
  <div class="flex items-center gap-1.5 sm:gap-2">
  <h1 class="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">Leistungsnachweis</h1>
- <span id="header-doc-id-badge" class="px-1.5 sm:px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">2026-001</span>
- <span id="save-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+ <span id="header-doc-id-badge" class="px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">2026-001</span>
+ <span id="save-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
  Entwurf
  </span>
- <button id="cloud-sync-badge" type="button" title="Firebase Cloud-Synchronisation (Klicken für manuellen Abgleich)" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70 transition-soft">
+ <button id="cloud-sync-badge" type="button" title="Firebase Cloud-Synchronisation (Klicken für manuellen Abgleich)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70 transition-soft shrink-0">
  <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
  <span id="cloud-sync-text">Cloud: Verbinde...</span>
  </button>
  </div>
- <p id="app-header-company-subtitle" class="text-xs font-medium text-slate-600 hidden sm:block truncate">Schreinerei Edwin Felten • Trier-Kernscheid</p>
+ <p id="app-header-company-subtitle" class="text-xs font-medium text-slate-500 hidden sm:block truncate mt-0.5">Schreinerei Edwin Felten • Trier-Kernscheid</p>
  </div>
  </div>
 
@@ -995,60 +996,113 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  </div>
  </div>
 
- <!-- Desktop-Aktionsleiste (>= lg) -->
- <div class="hidden lg:flex flex-wrap items-center gap-2">
- <button id="btn-new-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Neuen leeren Nachweis starten">
+ <!-- Entlastete Desktop-Aktionsleiste (>= lg): Primäraktionen + gruppierte Menüs -->
+ <div class="hidden lg:flex items-center gap-2 shrink-0">
+ <!-- Primäre Arbeitsgruppe: Neu (inkl. Folgetag-Menü), Archiv, Speichern -->
+ <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white shadow-2xs">
+ <button id="btn-new-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-l-xl text-sm font-medium text-slate-700 hover:bg-slate-50 transition-soft" title="Neuen leeren Nachweis starten">
  <i data-lucide="file-plus-2" class="w-4 h-4 text-slate-500"></i>
  <span>Neu</span>
  </button>
-
- <button id="btn-next-day-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-brand-700 bg-brand-50/70 border border-brand-200 hover:bg-brand-100 transition-soft" title="Kunde, Projekt & Adresse für den nächsten Arbeitstag übernehmen">
- <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
- <span>Folgetag</span>
+ <div class="relative border-l border-slate-200">
+ <button id="btn-desktop-new-menu" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center justify-center px-2 py-2 rounded-r-xl text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-soft" title="Weitere Neu-Optionen (z. B. Folgetag)">
+ <i data-lucide="chevron-down" class="w-4 h-4"></i>
  </button>
-
- <button id="btn-open-masterdata" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Kunden, Projekte & Datensicherung verwalten">
- <i data-lucide="book-user" class="w-4 h-4 text-brand-600"></i>
- <span>Stammdaten</span>
- <span id="storage-header-warn-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white" title="Browser-Speicher zu über 80 % belegt – Sicherung empfohlen"></span>
+ <div id="desktop-new-dropdown" class="hidden absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-50">
+ <button id="btn-next-day-report" type="button" class="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl text-left hover:bg-brand-50/80 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+ <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-semibold text-slate-900">Folgetag anlegen</div>
+ <div class="text-[11px] text-slate-500 leading-snug mt-0.5">Kunde, Projekt &amp; Adresse übernehmen</div>
+ </div>
  </button>
+ </div>
+ </div>
+ </div>
 
- <button id="btn-open-history" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft">
+ <button id="btn-open-history" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Gespeicherte Nachweise öffnen">
  <i data-lucide="history" class="w-4 h-4 text-slate-600"></i>
  <span>Archiv</span>
  <span id="history-badge" class="px-1.5 py-0.5 text-xs font-semibold rounded-md bg-brand-50 text-brand-700 border border-brand-200">0</span>
  </button>
 
- <button id="btn-save-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow transition-soft" title="Speichern (Strg + S)">
+ <button id="btn-save-report" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-soft" title="Speichern (Strg + S)">
  <i data-lucide="save" class="w-4 h-4"></i>
  <span>Speichern</span>
  </button>
 
  <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
 
- <button id="btn-export-word" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-800 bg-blue-100/80 border border-blue-300 hover:bg-blue-200/80 transition-soft" title="Als Word-Dokument (.docx) inkl. Briefkopf, Tabelle, Unterschriften & Fotos herunterladen">
- <i data-lucide="file-text" class="w-4 h-4 text-blue-700"></i>
- <span>Word</span>
+ <!-- Sekundäre Gruppe: Gebündeltes Export- & Teilen-Menü + Stammdaten -->
+ <div class="relative">
+ <button id="btn-desktop-export-menu" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100/90 border border-slate-200 hover:bg-slate-200/80 transition-soft" title="Exportieren, Drucken & Teilen">
+ <i data-lucide="download" class="w-4 h-4 text-brand-600"></i>
+ <span>Export &amp; Teilen</span>
+ <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500"></i>
  </button>
 
- <button id="btn-export-excel" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-100/80 border border-emerald-300 hover:bg-emerald-200/80 transition-soft" title="Als Excel-Arbeitsmappe (.xlsx) inkl. eingebetteter Fotos herunterladen">
- <i data-lucide="sheet" class="w-4 h-4 text-emerald-700"></i>
- <span>Excel</span>
+ <div id="desktop-export-dropdown" class="hidden absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 divide-y divide-slate-100">
+ <div class="px-2 py-1 space-y-0.5">
+ <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Dateien herunterladen</div>
+ <button id="btn-export-word" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-blue-50/80 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-blue-100/90 text-blue-700 flex items-center justify-center shrink-0">
+ <i data-lucide="file-text" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-semibold text-slate-900">Word-Dokument (.docx)</div>
+ <div class="text-[11px] text-slate-500">Inkl. Briefkopf, Unterschriften &amp; Fotos</div>
+ </div>
  </button>
-
- <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 transition-soft" title="Als CSV-Datei herunterladen">
- <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-500"></i>
- <span>CSV</span>
+ <button id="btn-export-excel" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-emerald-50/80 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-emerald-100/90 text-emerald-700 flex items-center justify-center shrink-0">
+ <i data-lucide="sheet" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-semibold text-slate-900">Excel-Tabelle (.xlsx)</div>
+ <div class="text-[11px] text-slate-500">Arbeitsmappe mit eingebetteten Fotos</div>
+ </div>
  </button>
-
- <button id="btn-share-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 hover:bg-brand-100 transition-soft" title="Leistungsnachweis teilen (WhatsApp, E-Mail, Word, Excel & Fotos)">
- <i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i>
- <span>Teilen</span>
+ <button id="btn-export-csv" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-slate-50 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+ <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-medium text-slate-800">CSV-Export (.csv)</div>
+ <div class="text-[11px] text-slate-500">Tabellendaten für Weiterverarbeitung</div>
+ </div>
  </button>
+ </div>
 
- <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 transition-soft" title="DIN-A4 Drucken / PDF">
+ <div class="px-2 py-1 space-y-0.5">
+ <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Ausgabe &amp; Versand</div>
+ <button id="btn-print" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-slate-50 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
  <i data-lucide="printer" class="w-4 h-4"></i>
- <span>Drucken</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold text-slate-900">DIN-A4 Drucken / PDF</div>
+ <div class="text-[11px] text-slate-500">Druckansicht öffnen</div>
+ </div>
+ </button>
+ <button id="btn-share-report" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-brand-50/80 transition-soft">
+ <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+ <i data-lucide="share-2" class="w-4 h-4"></i>
+ </div>
+ <div>
+ <div class="text-sm font-semibold text-brand-700">Teilen</div>
+ <div class="text-[11px] text-slate-500">WhatsApp, E-Mail &amp; Foto-Anhänge</div>
+ </div>
+ </button>
+ </div>
+ </div>
+ </div>
+
+ <button id="btn-open-masterdata" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-soft" title="Kunden, Projekte, Firma & Datensicherung verwalten">
+ <i data-lucide="book-user" class="w-4 h-4 text-brand-600"></i>
+ <span>Stammdaten</span>
+ <span id="storage-header-warn-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white" title="Browser-Speicher zu über 80 % belegt – Sicherung empfohlen"></span>
  </button>
  </div>
  </div>
@@ -7074,10 +7128,62 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
 
  const btnMobMore = document.getElementById('btn-mobile-more-menu');
  const mobMoreDropdown = document.getElementById('mobile-more-dropdown');
+ const btnDesktopNewMenu = document.getElementById('btn-desktop-new-menu');
+ const desktopNewDropdown = document.getElementById('desktop-new-dropdown');
+ const btnDesktopExportMenu = document.getElementById('btn-desktop-export-menu');
+ const desktopExportDropdown = document.getElementById('desktop-export-dropdown');
+
+ const closeDesktopHeaderDropdowns = () => {
+ if (desktopNewDropdown) desktopNewDropdown.classList.add('hidden');
+ if (btnDesktopNewMenu) btnDesktopNewMenu.setAttribute('aria-expanded', 'false');
+ if (desktopExportDropdown) desktopExportDropdown.classList.add('hidden');
+ if (btnDesktopExportMenu) btnDesktopExportMenu.setAttribute('aria-expanded', 'false');
+ };
+
  const closeMobileMoreDropdown = () => {
  if (mobMoreDropdown) mobMoreDropdown.classList.add('hidden');
  if (btnMobMore) btnMobMore.setAttribute('aria-expanded', 'false');
+ closeDesktopHeaderDropdowns();
  };
+
+ if (btnDesktopNewMenu && desktopNewDropdown) {
+ btnDesktopNewMenu.addEventListener('click', (e) => {
+ e.stopPropagation();
+ const isHidden = desktopNewDropdown.classList.contains('hidden');
+ closeMobileMoreDropdown();
+ if (isHidden) {
+ desktopNewDropdown.classList.remove('hidden');
+ btnDesktopNewMenu.setAttribute('aria-expanded', 'true');
+ refreshIcons();
+ }
+ });
+ desktopNewDropdown.addEventListener('click', () => closeDesktopHeaderDropdowns());
+ }
+
+ if (btnDesktopExportMenu && desktopExportDropdown) {
+ btnDesktopExportMenu.addEventListener('click', (e) => {
+ e.stopPropagation();
+ const isHidden = desktopExportDropdown.classList.contains('hidden');
+ closeMobileMoreDropdown();
+ if (isHidden) {
+ desktopExportDropdown.classList.remove('hidden');
+ btnDesktopExportMenu.setAttribute('aria-expanded', 'true');
+ refreshIcons();
+ }
+ });
+ desktopExportDropdown.addEventListener('click', () => closeDesktopHeaderDropdowns());
+ }
+
+ document.addEventListener('click', (e) => {
+ if (desktopNewDropdown && !desktopNewDropdown.classList.contains('hidden') && !desktopNewDropdown.contains(e.target) && !btnDesktopNewMenu.contains(e.target)) {
+ desktopNewDropdown.classList.add('hidden');
+ btnDesktopNewMenu.setAttribute('aria-expanded', 'false');
+ }
+ if (desktopExportDropdown && !desktopExportDropdown.classList.contains('hidden') && !desktopExportDropdown.contains(e.target) && !btnDesktopExportMenu.contains(e.target)) {
+ desktopExportDropdown.classList.add('hidden');
+ btnDesktopExportMenu.setAttribute('aria-expanded', 'false');
+ }
+ });
 
  document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
  document.getElementById('photo-lightbox-modal').addEventListener('click', (e) => {

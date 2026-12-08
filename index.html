@@ -108,7 +108,7 @@
  }
 
  
- /* Mobile UI Optimierungen */
+/* Mobile UI Optimierungen */
  .no-scrollbar::-webkit-scrollbar {
  display: none;
  }
@@ -505,16 +505,16 @@
  <span>Std</span>
  </button>
  <button type="button" 
- data-md-tab="numbering" 
- class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-soft">
-  <span>BelNr</span>
+data-md-tab="numbering" 
+class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-soft">
+ <span>BelNr</span>
  </button>
  <button type="button" data-md-tab="backup" class="md-tab-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-soft">
  <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
  <span>Sicherung</span>
  </button>
  
- </div>
+</div>
 
  <div class="flex-1 overflow-y-auto p-5 bg-slate-50/60 space-y-5">
  <!-- TAB 1: KUNDENSTAMM -->
@@ -703,7 +703,7 @@
  <input id="bill-rate-geselle" type="number" step="0.50" min="0" placeholder="68,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  
- <div>
+<div>
  <label class="block text-xs font-semibold text-slate-700 mb-1">Auszubildender (€ / Std.)</label>
  <input id="bill-rate-azubi" type="number" step="0.50" min="0" placeholder="42,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
@@ -712,8 +712,8 @@
  <input id="bill-rate-pauschale" type="number" step="0.50" min="0" placeholder="25,00" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500 tabular-nums" />
  </div>
  
- 
- </div>
+
+</div>
  </div>
 
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -1539,7 +1539,7 @@
  'Demontage',
  'Reparatur & Instandsetzung',
  'Wartung & Prüfung' 
- ];
+];
 
  const DEFAULT_MATERIALS = [
  'Beschläge / Scharniere',
@@ -1549,7 +1549,7 @@
  'Montageschaum / PU-Schaum',
  'Holzleim / Klebstoff',
  'Schleifmittel & Verbrauchsmaterial' 
- ];
+];
 
  const PHOTO_TAGS = [
  { value: '', label: 'Ohne Tag', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' },
@@ -1558,7 +1558,7 @@
  { value: 'Mangel', label: 'Mangel', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
  { value: 'Analyse', label: 'Analyse, Kontrolle', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' },
  
- { value: 'Material', label: 'Material', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' }
+{ value: 'Material', label: 'Material', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' }
  ];
 
  let uiPrefs = {
@@ -4121,6 +4121,33 @@
  // =========================================================================
  // ECHTER WORD-EXPORT (.DOCX) INKL. BRIEFKOPF, TABELLE, UNTERSCHRIFTEN & FOTOS
  // =========================================================================
+ async function renderSvgStringToPngDataUrl(svgString, sizePx = 128) {
+ return new Promise((resolve) => {
+ try {
+ const svgWithSize = svgString.replace('<svg ', `<svg width="${sizePx}" height="${sizePx}" `);
+ const blob = new Blob([svgWithSize], { type: 'image/svg+xml;charset=utf-8' });
+ const url = URL.createObjectURL(blob);
+ const img = new Image();
+ img.onload = () => {
+ const canvas = document.createElement('canvas');
+ canvas.width = sizePx;
+ canvas.height = sizePx;
+ const ctx = canvas.getContext('2d');
+ ctx.drawImage(img, 0, 0, sizePx, sizePx);
+ URL.revokeObjectURL(url);
+ resolve(canvas.toDataURL('image/png'));
+ };
+ img.onerror = () => {
+ URL.revokeObjectURL(url);
+ resolve('');
+ };
+ img.src = url;
+ } catch (e) {
+ resolve('');
+ }
+ });
+ }
+
  async function createWordBufferAndFilename(timeMode = uiPrefs.wordTimeMode || 'full') {
  if (typeof window.docx === 'undefined') return null;
 
@@ -4138,7 +4165,11 @@
  ShadingType,
  ImageRun,
  VerticalAlign,
- PageBreak
+ PageBreak,
+ Header,
+ Footer,
+ PageNumber,
+ NumberFormat
  } = window.docx;
 
  const germanDate = formatDateGerman(currentReport.datum);
@@ -4148,28 +4179,62 @@
  const hasContractorSig = Boolean(sigs.contractor && sigs.contractor.includes(','));
  const hasCustomerSig = Boolean(sigs.customer && sigs.customer.includes(','));
 
- const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
- const tableBorders = {
- top: cellBorder,
- bottom: cellBorder,
- left: cellBorder,
- right: cellBorder,
- insideHorizontal: cellBorder,
- insideVertical: cellBorder
+ // Moderne Farbpalette (Slate & Deep Royal Blue + Warm Amber Akzent)
+ const PALETTE = {
+ primary: '1E3A8A',      // Tiefes Handwerks-Blau (Slate/Royal)
+ primaryMid: '1D4ED8',   // Akzent-Blau
+ primarySoft: 'EFF6FF',  // Helles Blau-Tint
+ primaryTint: 'DBEAFE',  // Rahmen-Blau
+ dark: '0F172A',         // Anthrazit / Slate 900
+ text: '1E293B',         // Slate 800
+ muted: '64748B',        // Slate 500
+ subtle: '94A3B8',       // Slate 400
+ border: 'CBD5E1',       // Slate 300
+ borderLight: 'E2E8F0',  // Slate 200
+ surface: 'F8FAFC',      // Slate 50 (Zebra / Karten)
+ emeraldDark: '065F46',  // Preis-Highlight
+ emeraldSoft: 'ECFDF5',  // Preis-Tint
+ emeraldMid: '059669',   // Preis-Akzent
+ amber: 'B45309'         // Warmes Holz-Amber
  };
+
+ const noBorderSide = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
  const noBorders = {
- top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
- bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
- left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
- right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
- insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
- insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+ top: noBorderSide,
+ bottom: noBorderSide,
+ left: noBorderSide,
+ right: noBorderSide,
+ insideHorizontal: noBorderSide,
+ insideVertical: noBorderSide
+ };
+
+ const lightGridBorder = { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight };
+ const modernTableBorders = {
+ top: { style: BorderStyle.SINGLE, size: 6, color: PALETTE.primary },
+ bottom: { style: BorderStyle.SINGLE, size: 8, color: PALETTE.primary },
+ left: noBorderSide,
+ right: noBorderSide,
+ insideHorizontal: lightGridBorder,
+ insideVertical: { style: BorderStyle.SINGLE, size: 3, color: 'F1F5F9' }
+ };
+
+ const cardBorders = {
+ top: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ bottom: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ left: { style: BorderStyle.SINGLE, size: 18, color: PALETTE.primaryMid },
+ right: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ insideHorizontal: { style: BorderStyle.SINGLE, size: 3, color: 'F1F5F9' },
+ insideVertical: noBorderSide
  };
 
  const makeTextLines = (rawText, opts = {}) => {
  const lines = String(rawText ?? '').split(/\r?\n/);
  return lines.map((line, i) => new Paragraph({
- spacing: { before: 0, after: i < lines.length - 1 ? 40 : 0 },
+ spacing: {
+ before: i === 0 ? (opts.spaceBefore || 0) : 0,
+ after: i < lines.length - 1 ? 45 : (opts.spaceAfter || 0),
+ line: opts.lineSpacing || 260
+ },
  alignment: opts.alignment || AlignmentType.LEFT,
  children: [
  new TextRun({
@@ -4177,27 +4242,32 @@
  bold: Boolean(opts.bold),
  italics: Boolean(opts.italics),
  size: opts.size || 19,
- color: opts.color || '0F172A',
- font: 'Calibri'
+ color: opts.color || PALETTE.text,
+ font: 'Segoe UI'
  })
  ]
  }));
  };
 
- // 1. Briefkopf (Logo links + Firmendaten, Kontakt rechts)
- const leftHeaderChildren = [];
- if (comp.logoDataUrl && comp.logoDataUrl.includes(',')) {
+ // 1. Moderner Briefkopf (Logo + Firmendaten links, Kontaktblock rechts, Akzentlinie)
+ let logoDataUrlToUse = comp.logoDataUrl && comp.logoDataUrl.includes(',') ? comp.logoDataUrl : '';
+ if (!logoDataUrlToUse) {
+ logoDataUrlToUse = await renderSvgStringToPngDataUrl(DEFAULT_CARPENTRY_SVG, 128);
+ }
+
+ const logoCellChildren = [];
+ if (logoDataUrlToUse) {
  try {
- const logoDims = await getImageDimensionsFromDataUrl(comp.logoDataUrl);
+ const logoDims = await getImageDimensionsFromDataUrl(logoDataUrlToUse);
  const maxLogoH = 44;
  const scale = maxLogoH / (logoDims.height || 100);
- leftHeaderChildren.push(new Paragraph({
- spacing: { after: 60 },
+ logoCellChildren.push(new Paragraph({
+ spacing: { before: 0, after: 0 },
  children: [
  new ImageRun({
- data: dataUrlToUint8Array(comp.logoDataUrl),
+ data: dataUrlToUint8Array(logoDataUrlToUse),
  transformation: {
- width: Math.max(24, Math.round((logoDims.width || 100) * scale)),
+ width: Math.max(28, Math.round((logoDims.width || 100) * scale)),
  height: maxLogoH
  }
  })
@@ -4205,20 +4275,24 @@
  }));
  } catch (e) {}
  }
+ if (logoCellChildren.length === 0) {
+ logoCellChildren.push(new Paragraph({ children: [] }));
+ }
 
- leftHeaderChildren.push(
+ const companyInfoChildren = [
  new Paragraph({
- spacing: { after: 20 },
- children: [new TextRun({ text: comp.name || DEFAULT_COMPANY_DATA.name, bold: true, size: 26, color: '1D4ED8', font: 'Calibri' })]
+ spacing: { before: 0, after: 25 },
+ children: [new TextRun({ text: comp.name || DEFAULT_COMPANY_DATA.name, bold: true, size: 25, color: PALETTE.primary, font: 'Segoe UI' })]
  }),
  new Paragraph({
- spacing: { after: 20 },
- children: [new TextRun({ text: [comp.street, comp.city].filter(Boolean).join(' • '), size: 18, color: '334155', font: 'Calibri' })]
+ spacing: { before: 0, after: comp.extra ? 20 : 0 },
+ children: [new TextRun({ text: [comp.street, comp.city].filter(Boolean).join('  •  '), size: 17, color: PALETTE.muted, font: 'Segoe UI' })]
  })
- );
+ ];
  if (comp.extra) {
- leftHeaderChildren.push(new Paragraph({
- children: [new TextRun({ text: comp.extra, size: 16, color: '64748B', font: 'Calibri' })]
+ companyInfoChildren.push(new Paragraph({
+ spacing: { before: 0, after: 0 },
+ children: [new TextRun({ text: comp.extra, size: 15, color: PALETTE.subtle, font: 'Segoe UI' })]
  }));
  }
 
@@ -4227,20 +4301,29 @@
  rightHeaderChildren.push(new Paragraph({
  alignment: AlignmentType.RIGHT,
  spacing: { after: 20 },
- children: [new TextRun({ text: `Tel.: ${comp.phone}`, size: 18, color: '334155', font: 'Calibri' })]
+ children: [
+ new TextRun({ text: 'Tel.  ', size: 16, bold: true, color: PALETTE.subtle, font: 'Segoe UI' }),
+ new TextRun({ text: comp.phone, size: 17, color: PALETTE.text, font: 'Segoe UI' })
+ ]
  }));
  }
  if (comp.mobile) {
  rightHeaderChildren.push(new Paragraph({
  alignment: AlignmentType.RIGHT,
  spacing: { after: 20 },
- children: [new TextRun({ text: `Mobil: ${comp.mobile}`, size: 18, color: '334155', font: 'Calibri' })]
+ children: [
+ new TextRun({ text: 'Mobil  ', size: 16, bold: true, color: PALETTE.subtle, font: 'Segoe UI' }),
+ new TextRun({ text: comp.mobile, size: 17, color: PALETTE.text, font: 'Segoe UI' })
+ ]
  }));
  }
  if (comp.email) {
  rightHeaderChildren.push(new Paragraph({
  alignment: AlignmentType.RIGHT,
- children: [new TextRun({ text: `E-Mail: ${comp.email}`, size: 18, color: '334155', font: 'Calibri' })]
+ spacing: { after: 0 },
+ children: [
+ new TextRun({ text: comp.email, size: 17, color: PALETTE.primaryMid, font: 'Segoe UI' })
+ ]
  }));
  }
  if (rightHeaderChildren.length === 0) {
@@ -4250,24 +4333,32 @@
  const letterheadTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
  borders: {
- top: noBorders.top,
- left: noBorders.left,
- right: noBorders.right,
- insideHorizontal: noBorders.insideHorizontal,
- insideVertical: noBorders.insideVertical,
- bottom: { style: BorderStyle.SINGLE, size: 12, color: '1D4ED8' }
+ top: noBorderSide,
+ left: noBorderSide,
+ right: noBorderSide,
+ insideHorizontal: noBorderSide,
+ insideVertical: noBorderSide,
+ bottom: { style: BorderStyle.SINGLE, size: 14, color: PALETTE.primary }
  },
  rows: [
  new TableRow({
  children: [
  new TableCell({
- width: { size: 62, type: WidthType.PERCENTAGE },
- margins: { bottom: 120 },
- children: leftHeaderChildren
+ width: { size: 11, type: WidthType.PERCENTAGE },
+ verticalAlign: VerticalAlign.CENTER,
+ margins: { bottom: 130, right: 60 },
+ children: logoCellChildren
+ }),
+ new TableCell({
+ width: { size: 51, type: WidthType.PERCENTAGE },
+ verticalAlign: VerticalAlign.CENTER,
+ margins: { bottom: 130, left: 40, right: 80 },
+ children: companyInfoChildren
  }),
  new TableCell({
  width: { size: 38, type: WidthType.PERCENTAGE },
- margins: { bottom: 120 },
+ verticalAlign: VerticalAlign.CENTER,
+ margins: { bottom: 130 },
  children: rightHeaderChildren
  })
  ]
@@ -4275,7 +4366,7 @@
  ]
  });
 
- // 2. Dokumenttitel & Belegnummer
+ // 2. Dokumenttitel-Banner mit Beleg-Badge rechts
  const titleTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
  borders: noBorders,
@@ -4283,30 +4374,47 @@
  new TableRow({
  children: [
  new TableCell({
- width: { size: 68, type: WidthType.PERCENTAGE },
- margins: { top: 140, bottom: 100 },
+ width: { size: 65, type: WidthType.PERCENTAGE },
+ verticalAlign: VerticalAlign.CENTER,
+ margins: { top: 180, bottom: 130 },
  children: [
  new Paragraph({
- spacing: { after: 20 },
- children: [new TextRun({ text: 'LEISTUNGSNACHWEIS', bold: true, size: 28, color: '0F172A', font: 'Calibri' })]
+ spacing: { after: 30 },
+ children: [new TextRun({ text: 'LEISTUNGSNACHWEIS', bold: true, size: 32, color: PALETTE.dark, font: 'Segoe UI' })]
  }),
  new Paragraph({
- children: [new TextRun({ text: 'Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten und Materialverbrauch', size: 17, color: '64748B', font: 'Calibri' })]
+ spacing: { after: 0 },
+ children: [new TextRun({ text: 'Nachweis über ausgeführte Handwerksleistungen, Arbeitszeiten & Material', size: 17, color: PALETTE.muted, font: 'Segoe UI' })]
  })
  ]
  }),
  new TableCell({
- width: { size: 32, type: WidthType.PERCENTAGE },
- margins: { top: 140, bottom: 100 },
+ width: { size: 35, type: WidthType.PERCENTAGE },
+ verticalAlign: VerticalAlign.CENTER,
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primarySoft },
+ borders: {
+ top: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.primaryTint },
+ bottom: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.primaryTint },
+ left: { style: BorderStyle.SINGLE, size: 14, color: PALETTE.primaryMid },
+ right: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.primaryTint }
+ },
+ margins: { top: 100, bottom: 100, left: 130, right: 130 },
  children: [
  new Paragraph({
  alignment: AlignmentType.RIGHT,
- spacing: { after: 20 },
- children: [new TextRun({ text: `Datum: ${germanDate}`, bold: true, size: 21, color: '0F172A', font: 'Calibri' })]
+ spacing: { after: 25 },
+ children: [
+ new TextRun({ text: 'BELEG-NR.  ', bold: true, size: 15, color: PALETTE.muted, font: 'Segoe UI' }),
+ new TextRun({ text: currentReport.id || '-', bold: true, size: 20, color: PALETTE.primary, font: 'Segoe UI' })
+ ]
  }),
  new Paragraph({
  alignment: AlignmentType.RIGHT,
- children: [new TextRun({ text: `Beleg-Nr.: ${currentReport.id || '-'}`, bold: true, size: 19, color: '1D4ED8', font: 'Calibri' })]
+ spacing: { after: 0 },
+ children: [
+ new TextRun({ text: 'DATUM  ', bold: true, size: 15, color: PALETTE.muted, font: 'Segoe UI' }),
+ new TextRun({ text: germanDate, bold: true, size: 19, color: PALETTE.dark, font: 'Segoe UI' })
+ ]
  })
  ]
  })
@@ -4315,53 +4423,55 @@
  ]
  });
 
- // 3. Auftragsinformationen-Box
+ // 3. Auftragsinformationen-Karte (2-spaltig für Kunde & Projekt, volle Breite für Einsatzort)
  const metaTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
+ borders: cardBorders,
  rows: [
  new TableRow({
  children: [
  new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Kunde / Auftraggeber:', { bold: true, size: 18, color: '475569' })
+ width: { size: 50, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ margins: { top: 85, bottom: 85, left: 130, right: 110 },
+ children: [
+ new Paragraph({
+ spacing: { after: 25 },
+ children: [new TextRun({ text: 'KUNDE / AUFTRAGGEBER', bold: true, size: 14, color: PALETTE.muted, font: 'Segoe UI' })]
+ }),
+ ...makeTextLines((currentReport.kunde || '').trim() || '-', { bold: true, size: 20, color: PALETTE.dark })
+ ]
  }),
  new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines((currentReport.kunde || '').trim() || '-', { bold: true, size: 20 })
+ width: { size: 50, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ borders: {
+ left: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight }
+ },
+ margins: { top: 85, bottom: 85, left: 130, right: 130 },
+ children: [
+ new Paragraph({
+ spacing: { after: 25 },
+ children: [new TextRun({ text: 'PROJEKT / BAUVORHABEN', bold: true, size: 14, color: PALETTE.muted, font: 'Segoe UI' })]
+ }),
+ ...makeTextLines((currentReport.projekt || '').trim() || '-', { bold: true, size: 19, color: PALETTE.text })
+ ]
  })
  ]
  }),
  new TableRow({
  children: [
  new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Projekt / Bauvorhaben:', { bold: true, size: 18, color: '475569' })
- }),
- new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines((currentReport.projekt || '').trim() || '-', { size: 19 })
- })
- ]
- }),
- new TableRow({
+ columnSpan: 2,
+ shading: { type: ShadingType.CLEAR, fill: 'FFFFFF' },
+ margins: { top: 80, bottom: 85, left: 130, right: 130 },
  children: [
- new TableCell({
- width: { size: 24, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('Einsatzort / Adresse:', { bold: true, size: 18, color: '475569' })
+ new Paragraph({
+ spacing: { after: 25 },
+ children: [new TextRun({ text: 'EINSATZORT / ADRESSE', bold: true, size: 14, color: PALETTE.muted, font: 'Segoe UI' })]
  }),
- new TableCell({
- width: { size: 76, type: WidthType.PERCENTAGE },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines((currentReport.adresse || '').trim() || '-', { size: 19 })
+ ...makeTextLines((currentReport.adresse || '').trim() || '-', { size: 18, color: PALETTE.text })
+ ]
  })
  ]
  })
@@ -4374,10 +4484,10 @@
  const isNoTimeMode = timeMode === 'none';
 
  const colWidths = isFullMode
- ? [5, 7, 7, 7, 8, 12, 23, 17, 14] // Summe = 100 % (Pos., Start, Ende, Pause, Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
+ ? [5, 7, 7, 7, 8, 12, 23, 17, 14]
  : isDurationOnly
- ? [6, 10, 14, 31, 22, 17] // Summe = 100 % (Pos., Dauer, Qualifikation, Tätigkeit, Material, Sonstiges)
- : [7, 15, 36, 24, 18]; // Summe = 100 % (Pos., Qualifikation, Tätigkeit, Material, Sonstiges)
+ ? [6, 10, 14, 31, 22, 17]
+ : [7, 15, 36, 24, 18];
 
  const posHeaderLabels = isFullMode
  ? ['Pos.', 'Start', 'Ende', 'Pause', 'Dauer', 'Qualifikation', 'Tätigkeit', 'Material', 'Sonstiges']
@@ -4393,13 +4503,14 @@
  tableHeader: true,
  children: posHeaderLabels.map((label, cIdx) => new TableCell({
  width: { size: colWidths[cIdx], type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: '1D4ED8' },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primary },
  verticalAlign: VerticalAlign.CENTER,
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
+ margins: { top: 95, bottom: 95, left: 70, right: 70 },
  children: [
  new Paragraph({
  alignment: cIdx === posColIdx || cIdx === durColIdx ? AlignmentType.CENTER : AlignmentType.LEFT,
- children: [new TextRun({ text: label, bold: true, size: 17, color: 'FFFFFF', font: 'Calibri' })]
+ spacing: { before: 0, after: 0 },
+ children: [new TextRun({ text: label.toUpperCase(), bold: true, size: 15, color: 'FFFFFF', font: 'Segoe UI' })]
  })
  ]
  }))
@@ -4419,9 +4530,9 @@
  : '-');
  const qualMeta = getQualificationMeta(pos.qualifikation);
  const qualText = uiPrefs.showPrices
- ? `${qualMeta.label} (${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
+ ? `${qualMeta.label}\n(${formatEuro(getQualificationRate(pos.qualifikation, currentReport))}${isPauschalePos ? ' pauschal' : '/Std.'})`
  : qualMeta.label;
- const rowFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+ const rowFill = idx % 2 === 1 ? PALETTE.surface : 'FFFFFF';
 
  const pauseWordVal = isPauschalePos ? '-' : ((parseInt(pos.pause, 10) || 0) > 0 ? `${parseInt(pos.pause, 10)} Min.` : '-');
  const rowValues = isFullMode
@@ -4455,16 +4566,22 @@
 
  posRows.push(new TableRow({
  cantSplit: true,
- children: rowValues.map((val, cIdx) => new TableCell({
+ children: rowValues.map((val, cIdx) => {
+ const isCenter = cIdx === posColIdx || cIdx === durColIdx || (isFullMode && cIdx >= 1 && cIdx <= 3);
+ const isAccentCell = cIdx === durColIdx;
+ return new TableCell({
  width: { size: colWidths[cIdx], type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: rowFill },
- margins: { top: 70, bottom: 70, left: 60, right: 60 },
+ shading: { type: ShadingType.CLEAR, fill: isAccentCell ? PALETTE.primarySoft : rowFill },
+ verticalAlign: VerticalAlign.TOP,
+ margins: { top: 80, bottom: 80, left: 70, right: 70 },
  children: makeTextLines(val, {
- size: 18,
+ size: 17,
  bold: cIdx === posColIdx || cIdx === durColIdx,
- alignment: cIdx === posColIdx || cIdx === durColIdx ? AlignmentType.CENTER : AlignmentType.LEFT
+ color: cIdx === durColIdx ? PALETTE.primary : (cIdx === posColIdx ? PALETTE.muted : PALETTE.text),
+ alignment: isCenter ? AlignmentType.CENTER : AlignmentType.LEFT
  })
- }))
+ });
+ })
  }));
  });
 
@@ -4482,30 +4599,30 @@
  : `${String(Math.floor(qEntry.minutes / 60)).padStart(2, '0')}:${String(qEntry.minutes % 60).padStart(2, '0')} Std.`;
  const qDecStr = `${qEntry.decHours.toFixed(2).replace('.', ',')} h`;
  const qDetailText = qEntry.isFlat
- ? (uiPrefs.showPrices ? `(${qEntry.count} × ${formatEuro(qEntry.rate)} = ${formatEuro(qEntry.laborNet)})` : '(Pauschalposition)')
- : (uiPrefs.showPrices ? `(${qDecStr} × ${formatEuro(qEntry.rate)}/Std. = ${formatEuro(qEntry.laborNet)})` : `(${qDecStr})`);
+ ? (uiPrefs.showPrices ? `${qEntry.count} × ${formatEuro(qEntry.rate)} = ${formatEuro(qEntry.laborNet)}` : 'Pauschalposition')
+ : (uiPrefs.showPrices ? `${qDecStr} × ${formatEuro(qEntry.rate)}/Std. = ${formatEuro(qEntry.laborNet)}` : `${qDecStr} (Dezimalstunden)`);
  posRows.push(new TableRow({
  cantSplit: true,
  children: [
  new TableCell({
  columnSpan: leftSpan,
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 65, bottom: 65, left: 60, right: 60 },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ margins: { top: 70, bottom: 70, left: 80, right: 80 },
  children: makeTextLines(
  `Summe ${qEntry.label}:`,
- { bold: true, size: 17, color: '334155', alignment: AlignmentType.RIGHT }
+ { bold: true, size: 16, color: PALETTE.muted, alignment: AlignmentType.RIGHT }
  )
  }),
  new TableCell({
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 65, bottom: 65, left: 60, right: 60 },
- children: makeTextLines(qHHMM, { bold: true, size: 17, color: '0F172A', alignment: AlignmentType.CENTER })
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ margins: { top: 70, bottom: 70, left: 70, right: 70 },
+ children: makeTextLines(qHHMM, { bold: true, size: 17, color: PALETTE.dark, alignment: AlignmentType.CENTER })
  }),
  new TableCell({
  columnSpan: rightSpan,
- shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
- margins: { top: 65, bottom: 65, left: 60, right: 60 },
- children: makeTextLines(qDetailText, { size: 16, color: '475569' })
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ margins: { top: 70, bottom: 70, left: 80, right: 80 },
+ children: makeTextLines(qDetailText, { size: 16, color: PALETTE.muted })
  })
  ]
  }));
@@ -4516,23 +4633,26 @@
  children: [
  new TableCell({
  columnSpan: leftSpan,
- shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primarySoft },
+ margins: { top: 90, bottom: 90, left: 80, right: 80 },
  children: makeTextLines(
  isFullMode ? `GESAMT (${currentReport.positionen.length} Positionen)` : `GESAMT (${currentReport.positionen.length})`,
- { bold: true, size: 18, color: '1E40AF' }
+ { bold: true, size: 18, color: PALETTE.primary, alignment: AlignmentType.RIGHT }
  )
  }),
  new TableCell({
- shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
- children: makeTextLines(totalHHMM, { bold: true, size: 18, color: '0F172A', alignment: AlignmentType.CENTER })
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primarySoft },
+ margins: { top: 90, bottom: 90, left: 70, right: 70 },
+ children: makeTextLines(totalHHMM, { bold: true, size: 18, color: PALETTE.primary, alignment: AlignmentType.CENTER })
  }),
  new TableCell({
  columnSpan: rightSpan,
- shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
- children: makeTextLines(uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Abrechnung', { italics: true, size: 16, color: '475569' })
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primarySoft },
+ margins: { top: 90, bottom: 90, left: 80, right: 80 },
+ children: makeTextLines(
+ `${billTotalsForWord.decHours.toFixed(2).replace('.', ',')} Dezimalstunden  •  ${uiPrefs.roundTo15 ? 'inkl. 15-Minuten-Rundung' : 'minutengenaue Erfassung'}`,
+ { italics: true, size: 16, color: PALETTE.muted }
+ )
  })
  ]
  }));
@@ -4542,11 +4662,11 @@
  children: [
  new TableCell({
  columnSpan: 5,
- shading: { type: ShadingType.CLEAR, fill: 'EFF6FF' },
- margins: { top: 80, bottom: 80, left: 60, right: 60 },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primarySoft },
+ margins: { top: 90, bottom: 90, left: 100, right: 100 },
  children: makeTextLines(
  `Leistungsnachweis über ${currentReport.positionen.length} ${currentReport.positionen.length === 1 ? 'Position' : 'Positionen'}`,
- { bold: true, size: 18, color: '1E40AF' }
+ { bold: true, size: 18, color: PALETTE.primary }
  )
  })
  ]
@@ -4555,7 +4675,7 @@
 
  const positionsTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
+ borders: modernTableBorders,
  rows: posRows
  });
 
@@ -4563,7 +4683,13 @@
  letterheadTable,
  titleTable,
  metaTable,
- new Paragraph({ spacing: { before: 140, after: 60 }, children: [] }),
+ new Paragraph({
+ spacing: { before: 200, after: 70 },
+ keepNext: true,
+ children: [
+ new TextRun({ text: 'AUSGEFÜHRTE LEISTUNGEN & POSITIONEN', bold: true, size: 16, color: PALETTE.primary, font: 'Segoe UI' })
+ ]
+ }),
  positionsTable
  ];
 
@@ -4573,115 +4699,148 @@
  const qualLaborLines = Object.values(bill.byQualification)
  .filter((q) => q.isFlat ? q.count > 0 : q.minutes > 0)
  .map((q) => q.isFlat
- ? [`Pauschale (${q.count}× ${formatEuro(q.rate)})`, formatEuro(q.laborNet), false]
- : [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), false]
+ ? [`Pauschale (${q.count}× ${formatEuro(q.rate)})`, formatEuro(q.laborNet), 'normal']
+ : [`Arbeitszeit ${q.label} (${q.decHours.toFixed(2).replace('.', ',')} Std. × ${formatEuro(q.rate)}/Std.)`, formatEuro(q.laborNet), 'normal']
  );
  if (qualLaborLines.length === 0) {
- qualLaborLines.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), false]);
+ qualLaborLines.push([`Arbeitszeit (${bill.decHours.toFixed(2).replace('.', ',')} Std.)`, formatEuro(bill.laborNet), 'normal']);
  }
  const billRowsData = [
  ...qualLaborLines,
- ['Anfahrtspauschale / Fahrtkosten', formatEuro(bill.travelCost), false],
- ['Materialpauschale / -kosten', formatEuro(bill.materialCost), false],
- ['Zwischensumme Netto', formatEuro(bill.totalNet), true],
- [`zzgl. ${bill.vatRate} % MwSt.`, formatEuro(bill.vatAmount), false],
- ['GESAMTBETRAG BRUTTO', formatEuro(bill.totalGross), true]
+ ['Anfahrtspauschale / Fahrtkosten', formatEuro(bill.travelCost), 'normal'],
+ ['Materialpauschale / -kosten', formatEuro(bill.materialCost), 'normal'],
+ ['Zwischensumme Netto', formatEuro(bill.totalNet), 'subtotal'],
+ [`zzgl. ${bill.vatRate} % MwSt.`, formatEuro(bill.vatAmount), 'normal'],
+ ['GESAMTBETRAG BRUTTO', formatEuro(bill.totalGross), 'total']
  ];
 
  const billingTable = new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
+ borders: {
+ top: { style: BorderStyle.SINGLE, size: 6, color: PALETTE.emeraldMid },
+ bottom: { style: BorderStyle.SINGLE, size: 8, color: PALETTE.emeraldMid },
+ left: noBorderSide,
+ right: noBorderSide,
+ insideHorizontal: lightGridBorder,
+ insideVertical: noBorderSide
+ },
  rows: [
  new TableRow({
  children: [
  new TableCell({
  columnSpan: 2,
- shading: { type: ShadingType.CLEAR, fill: '059669' },
- margins: { top: 70, bottom: 70, left: 100, right: 100 },
- children: makeTextLines('ABRECHNUNG & KALKULATION', { bold: true, size: 18, color: 'FFFFFF' })
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.emeraldDark },
+ margins: { top: 80, bottom: 80, left: 120, right: 120 },
+ children: makeTextLines('ABRECHNUNG & KALKULATION', { bold: true, size: 16, color: 'FFFFFF' })
  })
  ]
  }),
- ...billRowsData.map(([lbl, val, highlight]) => new TableRow({
+ ...billRowsData.map(([lbl, val, rowType]) => {
+ const isTotal = rowType === 'total';
+ const isSubtotal = rowType === 'subtotal';
+ const fill = isTotal ? PALETTE.emeraldSoft : (isSubtotal ? PALETTE.surface : 'FFFFFF');
+ return new TableRow({
  cantSplit: true,
  children: [
  new TableCell({
  width: { size: 75, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: highlight ? 'ECFDF5' : 'FFFFFF' },
- margins: { top: 60, bottom: 60, left: 100, right: 100 },
- children: makeTextLines(lbl, { bold: highlight, size: 18 })
+ shading: { type: ShadingType.CLEAR, fill },
+ margins: { top: isTotal ? 80 : 65, bottom: isTotal ? 80 : 65, left: 120, right: 100 },
+ children: makeTextLines(lbl, {
+ bold: isTotal || isSubtotal,
+ size: isTotal ? 19 : 17,
+ color: isTotal ? PALETTE.emeraldDark : PALETTE.text
+ })
  }),
  new TableCell({
  width: { size: 25, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: highlight ? 'ECFDF5' : 'FFFFFF' },
- margins: { top: 60, bottom: 60, left: 100, right: 100 },
- children: makeTextLines(val, { bold: highlight, size: 18, alignment: AlignmentType.RIGHT })
+ shading: { type: ShadingType.CLEAR, fill },
+ margins: { top: isTotal ? 80 : 65, bottom: isTotal ? 80 : 65, left: 100, right: 120 },
+ children: makeTextLines(val, {
+ bold: isTotal || isSubtotal,
+ size: isTotal ? 19 : 17,
+ color: isTotal ? PALETTE.emeraldDark : PALETTE.dark,
+ alignment: AlignmentType.RIGHT
+ })
  })
  ]
- }))
+ });
+ })
  ]
  });
 
  docChildren.push(
- new Paragraph({ spacing: { before: 140, after: 40 }, children: [] }),
+ new Paragraph({ spacing: { before: 180, after: 40 }, children: [] }),
  billingTable
  );
  }
 
- // 6. Leistungsbestätigung & Unterschriften (inkl. eingebetteter Touch-Unterschriften)
+ // 6. Leistungsbestätigung & Unterschriften als moderne Unterschriften-Karten
  docChildren.push(
  new Paragraph({
- spacing: { before: 180, after: 40 },
+ spacing: { before: 220, after: 35 },
  keepNext: true,
- children: [new TextRun({ text: 'Leistungsbestätigung & Unterschriften', bold: true, size: 21, color: '0F172A', font: 'Calibri' })]
+ children: [new TextRun({ text: 'LEISTUNGSBESTÄTIGUNG & UNTERSCHRIFTEN', bold: true, size: 16, color: PALETTE.primary, font: 'Segoe UI' })]
  }),
  new Paragraph({
- spacing: { after: 100 },
+ spacing: { after: 110 },
  keepNext: true,
  children: [new TextRun({
  text: 'Die fachgerechte Ausführung der aufgeführten Handwerksleistungen sowie der angegebene Zeit- und Materialaufwand werden hiermit bestätigt.',
  size: 17,
- color: '475569',
- font: 'Calibri'
+ color: PALETTE.muted,
+ font: 'Segoe UI'
  })]
  })
  );
 
- const buildSigCell = (dataUrl, placeDateText, labelText) => {
- const cellParas = [];
+ const buildSigCell = (dataUrl, placeDateText, roleTitle, subLabel) => {
+ const cellParas = [
+ new Paragraph({
+ spacing: { after: 30 },
+ children: [new TextRun({ text: roleTitle.toUpperCase(), bold: true, size: 14, color: PALETTE.muted, font: 'Segoe UI' })]
+ })
+ ];
  if (placeDateText) {
  cellParas.push(new Paragraph({
  spacing: { after: 40 },
- children: [new TextRun({ text: placeDateText, size: 18, bold: true, color: '0F172A', font: 'Calibri' })]
+ children: [new TextRun({ text: placeDateText, size: 17, bold: true, color: PALETTE.dark, font: 'Segoe UI' })]
  }));
  }
  if (dataUrl) {
  try {
  cellParas.push(new Paragraph({
- spacing: { after: 40 },
+ spacing: { after: 35 },
  children: [
  new ImageRun({
  data: dataUrlToUint8Array(dataUrl),
- transformation: { width: 175, height: 54 }
+ transformation: { width: 170, height: 52 }
  })
  ]
  }));
  } catch (e) {
- cellParas.push(new Paragraph({ spacing: { before: 420 }, children: [] }));
+ cellParas.push(new Paragraph({ spacing: { before: 440 }, children: [] }));
  }
  } else {
  cellParas.push(new Paragraph({ spacing: { before: 480 }, children: [] }));
  }
 
  cellParas.push(new Paragraph({
- border: { top: { style: BorderStyle.SINGLE, size: 6, color: '64748B' } },
- spacing: { before: 40 },
- children: [new TextRun({ text: labelText, size: 17, bold: true, color: '334155', font: 'Calibri' })]
+ border: { top: { style: BorderStyle.SINGLE, size: 6, color: PALETTE.border } },
+ spacing: { before: 40, after: 0 },
+ children: [new TextRun({ text: subLabel, size: 16, color: PALETTE.muted, font: 'Segoe UI' })]
  }));
 
  return new TableCell({
  width: { size: 48, type: WidthType.PERCENTAGE },
- margins: { top: 60, bottom: 60, left: 80, right: 80 },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.surface },
+ borders: {
+ top: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ bottom: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ left: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight },
+ right: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight }
+ },
+ margins: { top: 90, bottom: 90, left: 120, right: 120 },
  children: cellParas
  });
  };
@@ -4696,13 +4855,15 @@
  buildSigCell(
  hasContractorSig ? sigs.contractor : '',
  sigs.contractorPlaceDate || buildDefaultSignaturePlaceDate('contractor', currentReport),
- `Ort, Datum / Unterschrift Auftragnehmer (${comp.name || DEFAULT_COMPANY_DATA.name})`
+ 'Auftragnehmer',
+ `Ort, Datum / Unterschrift (${comp.name || DEFAULT_COMPANY_DATA.name})`
  ),
  new TableCell({ width: { size: 4, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [] })] }),
  buildSigCell(
  hasCustomerSig ? sigs.customer : '',
  sigs.customerPlaceDate || buildDefaultSignaturePlaceDate('customer', currentReport),
- 'Ort, Datum / Unterschrift Auftraggeber (Kunde)'
+ 'Auftraggeber',
+ 'Ort, Datum / Unterschrift Kunde'
  )
  ]
  })
@@ -4711,7 +4872,7 @@
 
  docChildren.push(signaturesTable);
 
- // 7. Anlage: Fotodokumentation (eigene Seite, falls Fotos vorhanden)
+ // 7. Anlage: Fotodokumentation (eigene Seite, moderne Karten-Darstellung)
  if (photos.length > 0) {
  docChildren.push(
  new Paragraph({
@@ -4719,15 +4880,16 @@
  }),
  new Paragraph({
  spacing: { after: 30 },
- children: [new TextRun({ text: 'ANLAGE: FOTODOKUMENTATION', bold: true, size: 26, color: '0F172A', font: 'Calibri' })]
+ children: [new TextRun({ text: 'ANLAGE: FOTODOKUMENTATION', bold: true, size: 28, color: PALETTE.dark, font: 'Segoe UI' })]
  }),
  new Paragraph({
- spacing: { after: 140 },
+ spacing: { after: 150 },
+ border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: PALETTE.primary } },
  children: [new TextRun({
- text: `Beleg-Nr.: ${currentReport.id || '-'} • Datum: ${germanDate} • Kunde: ${currentReport.kunde || '-'}`,
- size: 18,
- color: '475569',
- font: 'Calibri'
+ text: `Beleg-Nr.: ${currentReport.id || '-'}  •  Datum: ${germanDate}  •  Kunde: ${currentReport.kunde || '-'}`,
+ size: 17,
+ color: PALETTE.muted,
+ font: 'Segoe UI'
  })]
  })
  );
@@ -4737,16 +4899,16 @@
  tableHeader: true,
  children: [
  new TableCell({
- width: { size: 42, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: '1D4ED8' },
- margins: { top: 70, bottom: 70, left: 90, right: 90 },
- children: makeTextLines('Beschreibung & Aufnahmedaten', { bold: true, size: 18, color: 'FFFFFF' })
+ width: { size: 40, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primary },
+ margins: { top: 85, bottom: 85, left: 110, right: 110 },
+ children: makeTextLines('BESCHREIBUNG & AUFNAHMEDATEN', { bold: true, size: 15, color: 'FFFFFF' })
  }),
  new TableCell({
- width: { size: 58, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: '1D4ED8' },
- margins: { top: 70, bottom: 70, left: 90, right: 90 },
- children: makeTextLines('Foto-Nachweis', { bold: true, size: 18, color: 'FFFFFF' })
+ width: { size: 60, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: PALETTE.primary },
+ margins: { top: 85, bottom: 85, left: 110, right: 110 },
+ children: makeTextLines('FOTO-NACHWEIS', { bold: true, size: 15, color: 'FFFFFF' })
  })
  ]
  })
@@ -4755,26 +4917,29 @@
  photos.forEach((photo, idx) => {
  const origW = photo.width || 800;
  const origH = photo.height || 600;
- const targetW = 310;
+ const targetW = 315;
  const targetH = Math.round((origH * targetW) / origW);
 
- const tagSuffix = photo.tag ? ` [${photo.tag.toUpperCase()}]` : '';
+ const tagSuffix = photo.tag ? `  [${photo.tag.toUpperCase()}]` : '';
  const metaParts = [];
  if (photo.timestamp) metaParts.push(`Aufnahme: ${photo.timestamp}`);
  if (photo.gpsText) metaParts.push(`GPS: ${photo.gpsText}`);
 
  const descParas = [
  new Paragraph({
- spacing: { after: 60 },
- children: [new TextRun({ text: `Foto ${idx + 1}${tagSuffix}`, bold: true, size: 20, color: '1D4ED8', font: 'Calibri' })]
+ spacing: { after: 65 },
+ children: [
+ new TextRun({ text: `Foto ${idx + 1}`, bold: true, size: 20, color: PALETTE.primary, font: 'Segoe UI' }),
+ ...(tagSuffix ? [new TextRun({ text: tagSuffix, bold: true, size: 16, color: PALETTE.amber, font: 'Segoe UI' })] : [])
+ ]
  }),
- ...makeTextLines((photo.caption || '').trim() || 'Ohne Beschreibung', { size: 18, color: '0F172A' })
+ ...makeTextLines((photo.caption || '').trim() || 'Ohne Beschreibung', { size: 18, color: PALETTE.text })
  ];
 
  if (metaParts.length > 0) {
  descParas.push(new Paragraph({
- spacing: { before: 80 },
- children: [new TextRun({ text: metaParts.join('\n'), size: 16, color: '64748B', font: 'Calibri' })]
+ spacing: { before: 90 },
+ children: [new TextRun({ text: metaParts.join('\n'), size: 15, color: PALETTE.muted, font: 'Segoe UI' })]
  }));
  }
 
@@ -4797,15 +4962,15 @@
  cantSplit: true,
  children: [
  new TableCell({
- width: { size: 42, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF' },
- margins: { top: 90, bottom: 90, left: 90, right: 90 },
+ width: { size: 40, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: idx % 2 === 1 ? PALETTE.surface : 'FFFFFF' },
+ margins: { top: 100, bottom: 100, left: 110, right: 110 },
  children: descParas
  }),
  new TableCell({
- width: { size: 58, type: WidthType.PERCENTAGE },
- shading: { type: ShadingType.CLEAR, fill: idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF' },
- margins: { top: 90, bottom: 90, left: 90, right: 90 },
+ width: { size: 60, type: WidthType.PERCENTAGE },
+ shading: { type: ShadingType.CLEAR, fill: idx % 2 === 1 ? PALETTE.surface : 'FFFFFF' },
+ margins: { top: 100, bottom: 100, left: 110, right: 110 },
  children: [imgPara]
  })
  ]
@@ -4814,7 +4979,7 @@
 
  docChildren.push(new Table({
  width: { size: 100, type: WidthType.PERCENTAGE },
- borders: tableBorders,
+ borders: modernTableBorders,
  rows: photoTableRows
  }));
  }
@@ -4828,12 +4993,55 @@
  properties: {
  page: {
  margin: {
- top: 720,
- right: 720,
+ top: 680,
+ right: 680,
  bottom: 720,
- left: 720
+ left: 680
+ },
+ pageNumbers: {
+ start: 1,
+ formatType: NumberFormat.DECIMAL
  }
  }
+ },
+ footers: {
+ default: new Footer({
+ children: [
+ new Paragraph({
+ alignment: AlignmentType.RIGHT,
+ border: { top: { style: BorderStyle.SINGLE, size: 4, color: PALETTE.borderLight } },
+ spacing: { before: 60, after: 0 },
+ children: [
+ new TextRun({
+ text: `${comp.name || DEFAULT_COMPANY_DATA.name}  •  Beleg ${currentReport.id || '-'}  •  Seite `,
+ size: 15,
+ color: PALETTE.subtle,
+ font: 'Segoe UI'
+ }),
+ new TextRun({
+ children: [PageNumber.CURRENT],
+ size: 15,
+ bold: true,
+ color: PALETTE.muted,
+ font: 'Segoe UI'
+ }),
+ new TextRun({
+ text: ' von ',
+ size: 15,
+ color: PALETTE.subtle,
+ font: 'Segoe UI'
+ }),
+ new TextRun({
+ children: [PageNumber.TOTAL_PAGES],
+ size: 15,
+ bold: true,
+ color: PALETTE.muted,
+ font: 'Segoe UI'
+ })
+ ]
+ })
+ ]
+ })
  },
  children: docChildren
  }
@@ -7176,258 +7384,258 @@
  </script>
 
 
-  
+ 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-  import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-  import {
-    getAuth,
-    signInAnonymously,
-    onAuthStateChanged
-  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-  import {
-    initializeFirestore,
-    persistentLocalCache,
-    persistentMultipleTabManager,
-    doc,
-    setDoc,
-    deleteDoc,
-    collection,
-    onSnapshot,
-    serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+ import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+ import {
+ getAuth,
+ signInAnonymously,
+ onAuthStateChanged
+ } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+ import {
+ initializeFirestore,
+ persistentLocalCache,
+ persistentMultipleTabManager,
+ doc,
+ setDoc,
+ deleteDoc,
+ collection,
+ onSnapshot,
+ serverTimestamp
+ } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyBOTf-EZka6zlHxD0gvOu8xmozojQp_mQg",
-    authDomain: "stundenzettel-52c1c.firebaseapp.com",
-    projectId: "stundenzettel-52c1c",
-    storageBucket: "stundenzettel-52c1c.firebasestorage.app",
-    messagingSenderId: "666063602280",
-    appId: "1:666063602280:web:dbf5edffd55bb881a971dd",
-    measurementId: "G-WJJVDGH4LY"
-  };
+ const firebaseConfig = {
+ apiKey: "AIzaSyBOTf-EZka6zlHxD0gvOu8xmozojQp_mQg",
+ authDomain: "stundenzettel-52c1c.firebaseapp.com",
+ projectId: "stundenzettel-52c1c",
+ storageBucket: "stundenzettel-52c1c.firebasestorage.app",
+ messagingSenderId: "666063602280",
+ appId: "1:666063602280:web:dbf5edffd55bb881a971dd",
+ measurementId: "G-WJJVDGH4LY"
+ };
 
-  // Mandanten-Schlüssel (kann bei Bedarf angepasst werden, um mehrere Betriebe zu trennen)
-  const TENANT_ID = "schreinerei_edwin_felten";
+ // Mandanten-Schlüssel (kann bei Bedarf angepasst werden, um mehrere Betriebe zu trennen)
+ const TENANT_ID = "schreinerei_edwin_felten";
 
-  const badgeEl = document.getElementById("cloud-sync-badge");
-  const dotEl = document.getElementById("cloud-sync-dot");
-  const textEl = document.getElementById("cloud-sync-text");
+ const badgeEl = document.getElementById("cloud-sync-badge");
+ const dotEl = document.getElementById("cloud-sync-dot");
+ const textEl = document.getElementById("cloud-sync-text");
 
-  function setSyncStatus(state, label) {
-    if (!badgeEl || !dotEl || !textEl) return;
-    textEl.textContent = label;
-    if (state === "online") {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-soft";
-      dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
-    } else if (state === "syncing") {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 transition-soft";
-      dotEl.className = "w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse";
-    } else if (state === "offline") {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-soft";
-      dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
-    } else {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-soft";
-      dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
-    }
-  }
+ function setSyncStatus(state, label) {
+ if (!badgeEl || !dotEl || !textEl) return;
+ textEl.textContent = label;
+ if (state === "online") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+ } else if (state === "syncing") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse";
+ } else if (state === "offline") {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+ } else {
+ badgeEl.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-soft";
+ dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+ }
+ }
 
-  let db = null;
-  let auth = null;
-  let isReady = false;
-  let isApplyingRemote = false;
+ let db = null;
+ let auth = null;
+ let isReady = false;
+ let isApplyingRemote = false;
 
-  try {
-    const app = initializeApp(firebaseConfig);
+ try {
+ const app = initializeApp(firebaseConfig);
 
-    // Analytics nur starten, wenn Browser-Umgebung unterstützt wird (kein Absturz bei file:// oder Offline)
-    isAnalyticsSupported().then((supported) => {
-      if (supported && window.location.protocol.startsWith("http")) {
-        try { getAnalytics(app); } catch (e) {}
-      }
-    }).catch(() => {});
+ // Analytics nur starten, wenn Browser-Umgebung unterstützt wird (kein Absturz bei file:// oder Offline)
+ isAnalyticsSupported().then((supported) => {
+ if (supported && window.location.protocol.startsWith("http")) {
+ try { getAnalytics(app); } catch (e) {}
+ }
+ }).catch(() => {});
 
-    // Firestore mit lokalem Multi-Tab Offline-Cache initialisieren
-    db = initializeFirestore(app, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
-    });
+ // Firestore mit lokalem Multi-Tab Offline-Cache initialisieren
+ db = initializeFirestore(app, {
+ localCache: persistentLocalCache({
+ tabManager: persistentMultipleTabManager()
+ })
+ });
 
-    auth = getAuth(app);
+ auth = getAuth(app);
 
-    const masterDocRef = doc(db, "tenants", TENANT_ID, "config", "masterData");
-    const reportsColRef = collection(db, "tenants", TENANT_ID, "reports");
+ const masterDocRef = doc(db, "tenants", TENANT_ID, "config", "masterData");
+ const reportsColRef = collection(db, "tenants", TENANT_ID, "reports");
 
-    // Cloud-Bridge für die Hauptanwendung registrieren
-    window.StundenzettelCloud = {
-      pushMasterData: async (masterDataObj, savedTermsObj) => {
-        if (!db || !isReady || isApplyingRemote) return;
-        try {
-          setSyncStatus("syncing", "Cloud: Speichert...");
-          await setDoc(masterDocRef, {
-            masterData: JSON.parse(JSON.stringify(masterDataObj)),
-            savedTerms: JSON.parse(JSON.stringify(savedTermsObj || {})),
-            updatedAt: masterDataObj.updatedAt || new Date().toISOString(),
-            serverUpdatedAt: serverTimestamp()
-          }, { merge: true });
-          setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
-        } catch (err) {
-          console.warn("Firestore pushMasterData Fehler:", err);
-          setSyncStatus("error", "Cloud: Rechte/Netz prüfen");
-        }
-      },
+ // Cloud-Bridge für die Hauptanwendung registrieren
+ window.StundenzettelCloud = {
+ pushMasterData: async (masterDataObj, savedTermsObj) => {
+ if (!db || !isReady || isApplyingRemote) return;
+ try {
+ setSyncStatus("syncing", "Cloud: Speichert...");
+ await setDoc(masterDocRef, {
+ masterData: JSON.parse(JSON.stringify(masterDataObj)),
+ savedTerms: JSON.parse(JSON.stringify(savedTermsObj || {})),
+ updatedAt: masterDataObj.updatedAt || new Date().toISOString(),
+ serverUpdatedAt: serverTimestamp()
+ }, { merge: true });
+ setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
+ } catch (err) {
+ console.warn("Firestore pushMasterData Fehler:", err);
+ setSyncStatus("error", "Cloud: Rechte/Netz prüfen");
+ }
+ },
 
-      pushReport: async (reportObj) => {
-        if (!db || !isReady || !reportObj?.id || isApplyingRemote) return;
-        try {
-          setSyncStatus("syncing", "Cloud: Speichert...");
-          const safeDocId = String(reportObj.id).replace(/[^a-zA-Z0-9_-]/g, "_");
-          await setDoc(doc(reportsColRef, safeDocId), {
-            ...JSON.parse(JSON.stringify(reportObj)),
-            serverUpdatedAt: serverTimestamp()
-          }, { merge: true });
-          setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
-        } catch (err) {
-          console.warn("Firestore pushReport Fehler:", err);
-          setSyncStatus("error", "Cloud: Rechte/Netz prüfen");
-        }
-      },
+ pushReport: async (reportObj) => {
+ if (!db || !isReady || !reportObj?.id || isApplyingRemote) return;
+ try {
+ setSyncStatus("syncing", "Cloud: Speichert...");
+ const safeDocId = String(reportObj.id).replace(/[^a-zA-Z0-9_-]/g, "_");
+ await setDoc(doc(reportsColRef, safeDocId), {
+ ...JSON.parse(JSON.stringify(reportObj)),
+ serverUpdatedAt: serverTimestamp()
+ }, { merge: true });
+ setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
+ } catch (err) {
+ console.warn("Firestore pushReport Fehler:", err);
+ setSyncStatus("error", "Cloud: Rechte/Netz prüfen");
+ }
+ },
 
-      deleteReport: async (reportId) => {
-        if (!db || !isReady || !reportId || isApplyingRemote) return;
-        try {
-          const safeDocId = String(reportId).replace(/[^a-zA-Z0-9_-]/g, "_");
-          await deleteDoc(doc(reportsColRef, safeDocId));
-        } catch (err) {
-          console.warn("Firestore deleteReport Fehler:", err);
-        }
-      },
+ deleteReport: async (reportId) => {
+ if (!db || !isReady || !reportId || isApplyingRemote) return;
+ try {
+ const safeDocId = String(reportId).replace(/[^a-zA-Z0-9_-]/g, "_");
+ await deleteDoc(doc(reportsColRef, safeDocId));
+ } catch (err) {
+ console.warn("Firestore deleteReport Fehler:", err);
+ }
+ },
 
-      syncAllNow: async () => {
-        if (!db || !isReady || !window.StundenzettelApp) return;
-        const state = window.StundenzettelApp.getState();
-        setSyncStatus("syncing", "Cloud: Abgleich...");
-        try {
-          await window.StundenzettelCloud.pushMasterData(state.masterData, state.savedTerms);
-          for (const rep of state.savedReports) {
-            await window.StundenzettelCloud.pushReport(rep);
-          }
-          setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
-          window.StundenzettelApp.notify("Alle Stammdaten & Nachweise mit Firebase abgeglichen.", "success");
-        } catch (err) {
-          setSyncStatus("error", "Cloud: Fehler beim Abgleich");
-        }
-      }
-    };
+ syncAllNow: async () => {
+ if (!db || !isReady || !window.StundenzettelApp) return;
+ const state = window.StundenzettelApp.getState();
+ setSyncStatus("syncing", "Cloud: Abgleich...");
+ try {
+ await window.StundenzettelCloud.pushMasterData(state.masterData, state.savedTerms);
+ for (const rep of state.savedReports) {
+ await window.StundenzettelCloud.pushReport(rep);
+ }
+ setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");
+ window.StundenzettelApp.notify("Alle Stammdaten & Nachweise mit Firebase abgeglichen.", "success");
+ } catch (err) {
+ setSyncStatus("error", "Cloud: Fehler beim Abgleich");
+ }
+ }
+ };
 
-    if (badgeEl) {
-      badgeEl.addEventListener("click", () => {
-        if (window.StundenzettelCloud?.syncAllNow) {
-          window.StundenzettelCloud.syncAllNow();
-        }
-      });
-    }
+ if (badgeEl) {
+ badgeEl.addEventListener("click", () => {
+ if (window.StundenzettelCloud?.syncAllNow) {
+ window.StundenzettelCloud.syncAllNow();
+ }
+ });
+ }
 
-    window.addEventListener("online", () => {
-      if (isReady) setSyncStatus("online", "Cloud: Synchron");
-    });
-    window.addEventListener("offline", () => {
-      setSyncStatus("offline", "Offline (lokal aktiv)");
-    });
+ window.addEventListener("online", () => {
+ if (isReady) setSyncStatus("online", "Cloud: Synchron");
+ });
+ window.addEventListener("offline", () => {
+ setSyncStatus("offline", "Offline (lokal aktiv)");
+ });
 
-    // Echtzeit-Listener starten, sobald Auth steht
-    function attachRealtimeListeners() {
-      // 1. Stammdaten-Sync
-      onSnapshot(masterDocRef, { includeMetadataChanges: true }, (snap) => {
-        const fromCache = snap.metadata.fromCache;
-        setSyncStatus(
-          !navigator.onLine ? "offline" : (fromCache ? "syncing" : "online"),
-          !navigator.onLine ? "Offline (lokal aktiv)" : (fromCache ? "Cloud: Cache..." : "Cloud: Synchron")
-        );
+ // Echtzeit-Listener starten, sobald Auth steht
+ function attachRealtimeListeners() {
+ // 1. Stammdaten-Sync
+ onSnapshot(masterDocRef, { includeMetadataChanges: true }, (snap) => {
+ const fromCache = snap.metadata.fromCache;
+ setSyncStatus(
+ !navigator.onLine ? "offline" : (fromCache ? "syncing" : "online"),
+ !navigator.onLine ? "Offline (lokal aktiv)" : (fromCache ? "Cloud: Cache..." : "Cloud: Synchron")
+ );
 
-        if (snap.exists() && window.StundenzettelApp) {
-          const data = snap.data();
-          const localState = window.StundenzettelApp.getState();
-          const localTs = new Date(localState.masterData?.updatedAt || 0).getTime();
-          const remoteTs = new Date(data.updatedAt || 0).getTime();
+ if (snap.exists() && window.StundenzettelApp) {
+ const data = snap.data();
+ const localState = window.StundenzettelApp.getState();
+ const localTs = new Date(localState.masterData?.updatedAt || 0).getTime();
+ const remoteTs = new Date(data.updatedAt || 0).getTime();
 
-          if (remoteTs > localTs) {
-            isApplyingRemote = true;
-            try {
-              window.StundenzettelApp.applyCloudMasterData(data.masterData, data.savedTerms);
-            } finally {
-              isApplyingRemote = false;
-            }
-          }
-        } else if (!snap.exists() && window.StundenzettelApp && navigator.onLine) {
-          // Initiales Seeding der lokalen Stammdaten in die Cloud
-          const localState = window.StundenzettelApp.getState();
-          window.StundenzettelCloud.pushMasterData(localState.masterData, localState.savedTerms);
-        }
-      }, (err) => {
-        console.warn("Firestore MasterData Snapshot-Fehler:", err);
-        setSyncStatus("error", "Cloud: Zugriff blockiert");
-      });
+ if (remoteTs > localTs) {
+ isApplyingRemote = true;
+ try {
+ window.StundenzettelApp.applyCloudMasterData(data.masterData, data.savedTerms);
+ } finally {
+ isApplyingRemote = false;
+ }
+ }
+ } else if (!snap.exists() && window.StundenzettelApp && navigator.onLine) {
+ // Initiales Seeding der lokalen Stammdaten in die Cloud
+ const localState = window.StundenzettelApp.getState();
+ window.StundenzettelCloud.pushMasterData(localState.masterData, localState.savedTerms);
+ }
+ }, (err) => {
+ console.warn("Firestore MasterData Snapshot-Fehler:", err);
+ setSyncStatus("error", "Cloud: Zugriff blockiert");
+ });
 
-      // 2. Archivierte Leistungsnachweise-Sync
-      onSnapshot(reportsColRef, { includeMetadataChanges: true }, (querySnap) => {
-        if (!window.StundenzettelApp) return;
-        const remoteReports = [];
-        querySnap.docChanges().forEach((change) => {
-          if (change.type === "removed") {
-            isApplyingRemote = true;
-            try {
-              window.StundenzettelApp.removeCloudReportLocally(change.doc.data()?.id || change.doc.id);
-            } finally {
-              isApplyingRemote = false;
-            }
-          }
-        });
+ // 2. Archivierte Leistungsnachweise-Sync
+ onSnapshot(reportsColRef, { includeMetadataChanges: true }, (querySnap) => {
+ if (!window.StundenzettelApp) return;
+ const remoteReports = [];
+ querySnap.docChanges().forEach((change) => {
+ if (change.type === "removed") {
+ isApplyingRemote = true;
+ try {
+ window.StundenzettelApp.removeCloudReportLocally(change.doc.data()?.id || change.doc.id);
+ } finally {
+ isApplyingRemote = false;
+ }
+ }
+ });
 
-        querySnap.forEach((docSnap) => {
-          remoteReports.push(docSnap.data());
-        });
+ querySnap.forEach((docSnap) => {
+ remoteReports.push(docSnap.data());
+ });
 
-        if (remoteReports.length > 0) {
-          isApplyingRemote = true;
-          try {
-            window.StundenzettelApp.applyCloudReports(remoteReports);
-          } finally {
-            isApplyingRemote = false;
-          }
-        }
-      }, (err) => {
-        console.warn("Firestore Reports Snapshot-Fehler:", err);
-      });
-    }
+ if (remoteReports.length > 0) {
+ isApplyingRemote = true;
+ try {
+ window.StundenzettelApp.applyCloudReports(remoteReports);
+ } finally {
+ isApplyingRemote = false;
+ }
+ }
+ }, (err) => {
+ console.warn("Firestore Reports Snapshot-Fehler:", err);
+ });
+ }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        isReady = true;
-        attachRealtimeListeners();
-      }
-    });
+ onAuthStateChanged(auth, (user) => {
+ if (user) {
+ isReady = true;
+ attachRealtimeListeners();
+ }
+ });
 
-    signInAnonymously(auth).catch((authErr) => {
-      console.warn("Anonyme Firebase-Anmeldung fehlgeschlagen (ggf. in Firebase Console aktivieren):", authErr);
-      // Fallback: Falls Firestore-Regeln ohne Auth offen sind, trotzdem Listener verbinden
-      isReady = true;
-      attachRealtimeListeners();
-    });
+ signInAnonymously(auth).catch((authErr) => {
+ console.warn("Anonyme Firebase-Anmeldung fehlgeschlagen (ggf. in Firebase Console aktivieren):", authErr);
+ // Fallback: Falls Firestore-Regeln ohne Auth offen sind, trotzdem Listener verbinden
+ isReady = true;
+ attachRealtimeListeners();
+ });
 
-  } catch (initErr) {
-    console.warn("Firebase konnte nicht initialisiert werden (Offline-Modus aktiv):", initErr);
-    setSyncStatus("offline", "Offline (nur lokal)");
-  }
+ } catch (initErr) {
+ console.warn("Firebase konnte nicht initialisiert werden (Offline-Modus aktiv):", initErr);
+ setSyncStatus("offline", "Offline (nur lokal)");
+ }
 </script>
 
 
 
 
-  
+ 
 </body>
 
 
-  
+ 
 </html>

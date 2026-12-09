@@ -7796,6 +7796,9 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  const localTs = new Date(savedReports[idx].updatedAt || 0).getTime();  
  const remoteTs = new Date(normalized.updatedAt || 0).getTime();  
  if (remoteTs > localTs + 3000) {  
+ if (normalized.fotos.length === 0 && Array.isArray(savedReports[idx].fotos) && savedReports[idx].fotos.length > 0) {  
+ normalized.fotos = savedReports[idx].fotos;  
+ }  
  savedReports[idx] = normalized;  
  changed = true;  
  }  
@@ -7835,6 +7838,9 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  const localTs = new Date(savedReports[idx].updatedAt || 0).getTime();  
  const remoteTs = new Date(normalized.updatedAt || 0).getTime();  
  if (remoteTs > localTs + 3000) {  
+ if (normalized.fotos.length === 0 && Array.isArray(savedReports[idx].fotos) && savedReports[idx].fotos.length > 0) {  
+ normalized.fotos = savedReports[idx].fotos;  
+ }  
  savedReports[idx] = normalized;  
  changed = true;  
  }  
@@ -7986,8 +7992,12 @@ class="md-tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-tra
  try {  
  setSyncStatus("syncing", "Cloud: Speichert...");  
  const safeDocId = String(reportObj.id).replace(/[^a-zA-Z0-9_-]/g, "_");  
+ const cleanReport = JSON.parse(JSON.stringify(reportObj));  
+ const localPhotos = Array.isArray(cleanReport.fotos) ? cleanReport.fotos : [];  
+ cleanReport.cloudPhotoCount = localPhotos.length;  
+ cleanReport.fotos = [];  
  await setDoc(doc(reportsColRef, safeDocId), {  
- ...JSON.parse(JSON.stringify(reportObj)),  
+ ...cleanReport,  
  serverUpdatedAt: serverTimestamp()  
  }, { merge: true });  
  setSyncStatus(navigator.onLine ? "online" : "offline", navigator.onLine ? "Cloud: Synchron" : "Offline (gepuffert)");  

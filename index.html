@@ -2336,10 +2336,14 @@ async function loadAllStorage() {
       }
     }
     if (Array.isArray(storedReports)) {
-      savedReports = storedReports.map((r) => ({
-        ...r,
-        fotos: Array.isArray(r.fotos) ? r.fotos : []
-      }));
+      savedReports = storedReports.map((r) => {
+        const fList = Array.isArray(r.fotos) ? r.fotos : [];
+        return {
+          ...r,
+          fotos: fList,
+          cloudPhotoCount: fList.length > 0 ? fList.length : Number(r.cloudPhotoCount || 0)
+        };
+      });
     }
   } catch (e) {
     console.error('Fehler beim Laden des Archivs aus IndexedDB:', e);
@@ -3874,7 +3878,24 @@ savedTerms
 triggerJsonDownload(payload, 'Stammdaten_Sicherung'); 
 } 
 
-function exportFullBackup() { 
+async function exportFullBackup() { 
+let reportsToExport = savedReports;
+try {
+  const freshFromIdb = await idbStore.get(STORAGE_KEY_REPORTS);
+  if (Array.isArray(freshFromIdb) && freshFromIdb.length > 0) {
+    reportsToExport = freshFromIdb.map((r) => {
+      const localMatch = savedReports.find((lr) => lr.id === r.id);
+      const idbFotos = Array.isArray(r.fotos) ? r.fotos : [];
+      const memFotos = Array.isArray(localMatch?.fotos) ? localMatch.fotos : [];
+      const bestFotos = idbFotos.length >= memFotos.length ? idbFotos : memFotos;
+      return {
+        ...r,
+        fotos: bestFotos,
+        cloudPhotoCount: bestFotos.length > 0 ? bestFotos.length : Number(r.cloudPhotoCount || 0)
+      };
+    });
+  }
+} catch (e) {}
 const payload = { 
 app: 'Leistungsnachweis_Stundenzettel_Pro', 
 backupType: 'full_backup', 
@@ -3882,7 +3903,7 @@ version: 1,
 exportedAt: new Date().toISOString(), 
 masterData, 
 savedTerms, 
-savedReports, 
+savedReports: reportsToExport, 
 uiPrefs 
 }; 
 triggerJsonDownload(payload, 'Komplettsicherung_Stundenzettel'); 
@@ -3943,10 +3964,14 @@ materialien: Array.isArray(data.savedTerms.materialien) ? data.savedTerms.materi
 }; 
 } 
 if (Array.isArray(data.savedReports)) { 
-savedReports = data.savedReports.map((r) => ({ 
+savedReports = data.savedReports.map((r) => {
+const fList = Array.isArray(r.fotos) ? r.fotos : [];
+return { 
 ...r, 
-fotos: Array.isArray(r.fotos) ? r.fotos : [] 
-})); 
+fotos: fList,
+cloudPhotoCount: fList.length > 0 ? fList.length : Number(r.cloudPhotoCount || 0)
+};
+}); 
 try {
   await idbStore.set(STORAGE_KEY_REPORTS, savedReports);
 } catch (storageErr) {
@@ -4014,13 +4039,25 @@ savedTerms[key] = Array.from(new Set([...savedTerms[key], ...data.savedTerms[key
 if (Array.isArray(data.savedReports)) { 
 data.savedReports.forEach((impRep) => { 
 if (!impRep?.id) return; 
+const impFotos = Array.isArray(impRep.fotos) ? impRep.fotos : [];
 const idx = savedReports.findIndex((r) => r.id === impRep.id); 
 if (idx === -1) { 
 savedReports.push({ 
 ...impRep, 
-fotos: Array.isArray(impRep.fotos) ? impRep.fotos : [] 
+fotos: impFotos,
+cloudPhotoCount: impFotos.length > 0 ? impFotos.length : Number(impRep.cloudPhotoCount || 0)
 }); 
-} 
+} else {
+const localFotos = Array.isArray(savedReports[idx].fotos) ? savedReports[idx].fotos : [];
+if (localFotos.length === 0 && impFotos.length > 0) {
+  savedReports[idx] = {
+    ...savedReports[idx],
+    ...impRep,
+    fotos: impFotos,
+    cloudPhotoCount: impFotos.length
+  };
+}
+}
 }); 
 try {
   await idbStore.set(STORAGE_KEY_REPORTS, savedReports);
@@ -4195,6 +4232,9 @@ return;
 
 learnAutocompleteTerms(); 
 const clone = JSON.parse(JSON.stringify(currentReport)); 
+clone.fotos = Array.isArray(clone.fotos) ? clone.fotos : [];
+clone.cloudPhotoCount = clone.fotos.length;
+currentReport.cloudPhotoCount = clone.fotos.length;
 clone.updatedAt = new Date().toISOString(); 
 
 const idx = savedReports.findIndex((r) => r.id === clone.id); 
@@ -4271,6 +4311,10 @@ applyQuickChipsCollapseState();
 applySignaturesCollapseState(); 
 applyPhotosCollapseState(); 
 renderBillingFields(); 
+if (currentReport.fotos.length > 0 && uiPrefs.photosCollapsed) {
+  uiPrefs.photosCollapsed = false;
+  applyPhotosCollapseState();
+}
 renderPositions(); 
 renderPhotos(); 
 renderSignatures(); 
@@ -7475,7 +7519,10 @@ if (action === 'load' || action === 'export') {
 signatureEditMode.contractor = false; 
 signatureEditMode.customer = false; 
 currentReport = JSON.parse(JSON.stringify(found)); 
-currentReport.fotos = Array.isArray(currentReport.fotos) ? currentReport.fotos : []; 
+currentReport.fotos = Array.isArray(currentReport.fotos) ? currentReport.fotos : [];
+if (currentReport.fotos.length > 0) {
+  currentReport.cloudPhotoCount = currentReport.fotos.length;
+} 
 currentReport.signatures = { 
 contractor: '', 
 customer: '', 
@@ -7887,6 +7934,12 @@ normalized.fotos = savedReports[idx].fotos;
 } 
 savedReports[idx] = normalized; 
 changed = true; 
+} else if (normalized.fotos.length === 0 && Array.isArray(savedReports[idx].fotos) && savedReports[idx].fotos.length > 0) {
+// Lokale Fotos behalten, auch wenn Cloud-Snapshot nur Metadaten enthält
+if (Number(savedReports[idx].cloudPhotoCount || 0) !== savedReports[idx].fotos.length) {
+  savedReports[idx].cloudPhotoCount = savedReports[idx].fotos.length;
+  changed = true;
+}
 } 
 } 
 }); 
@@ -7925,6 +7978,12 @@ normalized.fotos = savedReports[idx].fotos;
 } 
 savedReports[idx] = normalized; 
 changed = true; 
+} else if (normalized.fotos.length === 0 && Array.isArray(savedReports[idx].fotos) && savedReports[idx].fotos.length > 0) {
+// Lokale Fotos behalten, auch wenn Cloud-Snapshot nur Metadaten enthält
+if (Number(savedReports[idx].cloudPhotoCount || 0) !== savedReports[idx].fotos.length) {
+  savedReports[idx].cloudPhotoCount = savedReports[idx].fotos.length;
+  changed = true;
+}
 } 
 } 
 }); 

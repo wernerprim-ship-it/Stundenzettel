@@ -4,7 +4,7 @@
 <head> 
 <meta charset="UTF-8" /> 
 <meta name="viewport" content="width=device-width, initial-scale=1.0" /> 
-<title>Leistungsnachweis 081226</title> 
+<title>Leistungsnachweis V101226</title> 
 <!-- Tailwind CSS --> 
 <script src="https://cdn.tailwindcss.com"></script> 
 <!-- Google Font: Inter --> 
@@ -1810,10 +1810,10 @@ const DEFAULT_MATERIALS = [
 ]; 
 
 const PHOTO_TAGS = [ 
-{ value: '', label: 'Ohne Tag', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' }, 
-{ value: 'Vorher', label: 'Zustand: Vorher', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' }, 
+{ value: '', label:        'Ohne Tag',         badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' }, 
+{ value: 'Vorher', label:  'Zustand: Vorher',  badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' }, 
 { value: 'Nachher', label: 'Zustand: Nachher', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' }, 
-{ value: 'Mangel', label: 'Mangel', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' }, 
+{ value: 'Mangel', label:  'Mangel', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' }, 
 { value: 'Analyse', label: 'Analyse, Kontrolle', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' }, 
 
 { value: 'Material', label: 'Material', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' } 
@@ -1838,10 +1838,10 @@ const DEFAULT_COMPANY_DATA = {
 name: 'Schreinerei Edwin Felten', 
 street: 'Auf der Redoute 8', 
 city: 'D - 54296 Trier-Kernscheid', 
-phone: '+49(0)651-16770', 
+phone:  '+49(0)651-16770', 
 mobile: '+49(0)171-6998550', 
 email: 'Schreinerei-Felten@t-online.de', 
-extra: '', 
+extra: 'USTD-ID-Nr. DE 309493189', 
 logoDataUrl: '' 
 }; 
 
@@ -1855,10 +1855,10 @@ const DEFAULT_CARPENTRY_SVG = `
 `; 
 
 const QUALIFICATION_LEVELS = [ 
-{ key: 'meister', label: 'Meister', shortLabel: 'Meister', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' }, 
-{ key: 'geselle', label: 'Geselle', shortLabel: 'Geselle', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' }, 
-{ key: 'azubi', label: 'Auszubildender', shortLabel: 'Azubi', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' }, 
-{ key: 'pauschale', label: 'Pauschale', shortLabel: 'Pauschale', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' } 
+{ key: 'meister', label:    'Meister', shortLabel: 'Meister', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' }, 
+{ key: 'geselle', label:    'Geselle', shortLabel: 'Geselle', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' }, 
+{ key: 'azubi', label:      'Auszubildender', shortLabel: 'Azubi', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' }, 
+{ key: 'pauschale', label:  'Pauschale', shortLabel: 'Pauschale', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' } 
 ]; 
 
 const DEFAULT_BILLING_DATA = { 
@@ -2132,7 +2132,7 @@ return String(str)
 .replace(/'/g, '&#039;'); 
 } 
 
-function createEmptyPosition(defaultStart = '07:30', defaultEnd = '12:00', defaultQual = 'geselle', defaultPause = 0) { 
+function createEmptyPosition(defaultStart = '08:00', defaultEnd = '12:00', defaultQual = 'meister', defaultPause = 0) { 
 return { 
 id: 'pos-' + Math.random().toString(36).substring(2, 9), 
 startzeit: defaultStart, 
@@ -2385,7 +2385,7 @@ async function loadAllStorage() {
 }
 
 function savePrefs() { 
-try { localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(uiPrefs)); } catch (e) {} 
+try { localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(uiPrefs)); } catch (e) { console.warn('Einstellungen konnten nicht im localStorage gespeichert werden:', e); } 
 } 
 
 function saveMasterData(skipCloud = false) { 
@@ -2418,6 +2418,11 @@ return stripMeta(report) !== stripMeta(saved);
 async function saveDraft() {
   try {
     currentReport.updatedAt = new Date().toISOString();
+    if (Array.isArray(currentReport.fotos) && currentReport.fotos.length > 0) {
+      currentReport.cloudPhotoCount = currentReport.fotos.length;
+    } else if (!currentReport.cloudPhotoCount) {
+      currentReport.cloudPhotoCount = 0;
+    }
     await idbStore.set(STORAGE_KEY_DRAFT, currentReport);
     updateStorageQuotaUI();
     updateArchiveBadge();
@@ -2740,13 +2745,13 @@ const cityShort = (c.city || '').replace(/^D\s*-\s*\d+\s*/i, '').trim();
 subtitleEl.textContent = [c.name, cityShort].filter(Boolean).join(' • '); 
 } 
 
-const printName = document.getElementById('print-comp-name'); 
-const printAddr = document.getElementById('print-comp-address'); 
-const printExtra = document.getElementById('print-comp-extra'); 
-const printPhone = document.getElementById('print-comp-phone'); 
+const printName   = document.getElementById('print-comp-name'); 
+const printAddr   = document.getElementById('print-comp-address'); 
+const printExtra  = document.getElementById('print-comp-extra'); 
+const printPhone  = document.getElementById('print-comp-phone'); 
 const printMobile = document.getElementById('print-comp-mobile'); 
-const printEmail = document.getElementById('print-comp-email'); 
-const signComp = document.getElementById('sign-company-name'); 
+const printEmail  = document.getElementById('print-comp-email'); 
+const signComp    = document.getElementById('sign-company-name'); 
 
 if (printName) printName.textContent = c.name || DEFAULT_COMPANY_DATA.name; 
 if (printAddr) printAddr.textContent = [c.street, c.city].filter(Boolean).join(' • '); 
@@ -3434,8 +3439,20 @@ badgeEl.textContent = `${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'
 const navPhotoEl = document.getElementById('nav-photo-count'); 
 if (navPhotoEl) navPhotoEl.textContent = String(photos.length); 
 
+const cloudPhotoCount = Number(currentReport.cloudPhotoCount || 0);
 if (photos.length === 0) { 
 emptyEl.classList.remove('hidden'); 
+if (cloudPhotoCount > 0) {
+  emptyEl.innerHTML = `
+    <p class="text-xs sm:text-sm font-semibold text-amber-800">${cloudPhotoCount} ${cloudPhotoCount === 1 ? 'Foto ist' : 'Fotos sind'} auf dem Ursprungsgerät gespeichert</p>
+    <p class="text-xs text-slate-500 mt-1">Aus Speicherplatzgründen werden Fotos nicht über die Cloud-Synchronisation übertragen. Nutze auf dem Ursprungsgerät eine JSON-Komplettsicherung, um alle Bilder auf dieses Gerät zu übernehmen.</p>
+  `;
+} else {
+  emptyEl.innerHTML = `
+    <p class="text-xs sm:text-sm font-medium text-slate-600">Keine Fotos angehängt</p>
+    <p class="text-xs text-slate-400 mt-1">Dokumentiere Baustellenzustand, verdeckte Leitungen oder das Arbeitsergebnis (wird direkt in Word und Excel eingebettet).</p>
+  `;
+}
 gridEl.classList.add('hidden'); 
 gridEl.classList.remove('grid'); 
 sectionEl.classList.add('no-print'); 
@@ -3608,6 +3625,15 @@ mirrorEl.textContent = (target.value || '').trim() || '-';
 saveDraft(); 
 
 if (field === 'qualifikation') { 
+if (target.value === 'pauschale') {
+  currentReport.positionen[index].startzeit = '';
+  currentReport.positionen[index].endezeit = '';
+  currentReport.positionen[index].pause = 0;
+} else if (!currentReport.positionen[index].startzeit && !currentReport.positionen[index].endezeit) {
+  currentReport.positionen[index].startzeit = '07:30';
+  currentReport.positionen[index].endezeit = '12:00';
+}
+saveDraft();
 renderPositions(); 
 return; 
 } 
@@ -4268,7 +4294,7 @@ chip.className = isActive
 
 const filtered = savedReports.filter((r) => { 
 const hasCustomerSig = Boolean(r.signatures && r.signatures.customer); 
-const photoCount = Array.isArray(r.fotos) ? r.fotos.length : 0; 
+const photoCount = (Array.isArray(r.fotos) && r.fotos.length > 0) ? r.fotos.length : Number(r.cloudPhotoCount || 0); 
 
 if (activeHistoryFilter === 'unsigned' && hasCustomerSig) return false; 
 if (activeHistoryFilter === 'signed' && !hasCustomerSig) return false; 
@@ -4317,7 +4343,9 @@ if (m !== null && m > 0) totalMins += m;
 }); 
 const dur = formatDuration(totalMins); 
 const isCurrent = rep.id === currentReport.id; 
-const photoCount = Array.isArray(rep.fotos) ? rep.fotos.length : 0; 
+const localPhotoCount = Array.isArray(rep.fotos) ? rep.fotos.length : 0;
+const photoCount = localPhotoCount > 0 ? localPhotoCount : Number(rep.cloudPhotoCount || 0);
+const isCloudOnlyPhotos = localPhotoCount === 0 && photoCount > 0; 
 const hasCustomerSig = Boolean(rep.signatures && rep.signatures.customer); 
 
 const sigBadge = hasCustomerSig 
@@ -4331,7 +4359,7 @@ return `
 <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(formatDateGerman(rep.datum))}</span> 
 <span class="text-[11px] font-mono font-semibold text-brand-700">${escapeHtml(rep.id)}</span> 
 ${sigBadge} 
-${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600"><i data-lucide="camera" class="w-3 h-3"></i>${photoCount}</span>` : ''} 
+${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium ${isCloudOnlyPhotos ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600'}" title="${isCloudOnlyPhotos ? 'Fotos nur lokal auf Ursprungsgerät gespeichert' : `${photoCount} Foto(s)`}"><i data-lucide="camera" class="w-3 h-3"></i>${photoCount}${isCloudOnlyPhotos ? ' (lokal)' : ''}</span>` : ''} 
 </div> 
 <div class="font-bold text-sm text-slate-900 break-words mt-1"> 
 ${rep.kunde ? escapeHtml(rep.kunde) : '<span class="italic font-normal text-slate-400">Ohne Kundenname</span>'} 
@@ -5545,7 +5573,9 @@ document.getElementById('hub-total-summary').textContent = `${dur.hhmm} Std. (${
 const hasCustomer = Boolean((currentReport.kunde || '').trim()); 
 const hasContractorSig = Boolean(currentReport.signatures?.contractor); 
 const hasCustomerSig = Boolean(currentReport.signatures?.customer); 
-const photoCount = Array.isArray(currentReport.fotos) ? currentReport.fotos.length : 0; 
+const localPhotoCount = Array.isArray(currentReport.fotos) ? currentReport.fotos.length : 0;
+const cloudOnlyPhotos = localPhotoCount === 0 ? Number(currentReport.cloudPhotoCount || 0) : 0;
+const photoCount = localPhotoCount > 0 ? localPhotoCount : cloudOnlyPhotos; 
 const showPrices = Boolean(uiPrefs.showPrices); 
 
 const checks = [ 
@@ -6254,6 +6284,8 @@ recognition.onend = () => stopActiveSpeech();
 try { 
 recognition.start(); 
 } catch (e) { 
+console.warn('SpeechRecognition Startfehler:', e);
+showToast('Spracheingabe konnte nicht gestartet werden.', 'error');
 stopActiveSpeech(); 
 } 
 } 
@@ -7207,6 +7239,7 @@ confirmText: 'Entfernen'
 }); 
 if (!ok) return; 
 currentReport.fotos.splice(idx, 1); 
+currentReport.cloudPhotoCount = currentReport.fotos.length;
 saveDraft(); 
 renderPhotos(); 
 showToast('Foto entfernt.', 'info'); 
@@ -7478,7 +7511,8 @@ const dup = JSON.parse(JSON.stringify(found));
 dup.id = generateNextDocumentId(true); 
 dup.datum = getTodayISO(); 
 dup.updatedAt = new Date().toISOString(); 
-dup.fotos = Array.isArray(dup.fotos) ? dup.fotos : []; 
+dup.fotos = Array.isArray(dup.fotos) ? dup.fotos : [];
+dup.cloudPhotoCount = dup.fotos.length; 
 dup.signatures = { 
 contractor: '', 
 customer: '', 

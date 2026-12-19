@@ -19,15 +19,18 @@ onSnapshot,
 serverTimestamp 
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"; 
 
-const firebaseConfig = {
- apiKey: "AIzaSyAbHvHz17xkJJanhvsom-zyw4H2lg918ys",
- authDomain: "nachweis-5e6ac.firebaseapp.com",
- projectId: "nachweis-5e6ac",
- storageBucket: "nachweis-5e6ac.firebasestorage.app",
- messagingSenderId: "703975851475",
- appId: "1:703975851475:web:165bc09a96a2c29a7d9b26",
- measurementId: "G-LW6J3LLCZB"
-};
+
+const firebaseConfig = {  
+ apiKey: "AIzaSyBOTf-EZka6zlHxD0gvOu8xmozojQp_mQg",  
+ authDomain: "stundenzettel-52c1c.firebaseapp.com",  
+ projectId: "stundenzettel-52c1c",  
+ storageBucket: "stundenzettel-52c1c.firebasestorage.app",  
+ messagingSenderId: "666063602280",  
+ appId: "1:666063602280:web:dbf5edffd55bb881a971dd",  
+ measurementId: "G-WJJVDGH4LY"  
+ };  
+  
+
 
 // Mandanten-Schlüssel (kann bei Bedarf angepasst werden, um mehrere Betriebe zu trennen) 
 const TENANT_ID = "schreinerei_edwin_felten"; 

@@ -66,6 +66,7 @@
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
+        const canvas = document.createElement('canvas');
         try {
           const w = img.naturalWidth || img.width || 400;
           const h = img.naturalHeight || img.height || 300;
@@ -74,7 +75,6 @@
           const targetW = Math.max(1, Math.round(w * scale));
           const targetH = Math.max(1, Math.round(h * scale));
 
-          const canvas = document.createElement('canvas');
           canvas.width = targetW;
           canvas.height = targetH;
           const ctx = canvas.getContext('2d');
@@ -88,6 +88,8 @@
           const mime = preferredType === 'jpeg' ? 'image/jpeg' : 'image/png';
           const outDataUrl = canvas.toDataURL(mime, 0.88);
           const base64 = outDataUrl.split(',')[1];
+          canvas.width = 0;
+          canvas.height = 0;
           resolve({
             base64,
             dataUrl: outDataUrl,
@@ -96,6 +98,8 @@
             height: targetH,
           });
         } catch (err) {
+          canvas.width = 0;
+          canvas.height = 0;
           console.warn('Bildkonvertierung fehlgeschlagen:', err);
           resolve(null);
         }
@@ -177,6 +181,7 @@
     workbook.created = new Date();
 
     const sheet = workbook.addWorksheet('Leistungsnachweis', {
+      views: [{ showGridLines: false }],
       pageSetup: {
         paperSize: 9,
         orientation: 'landscape',
@@ -450,7 +455,9 @@
     }
 
     if (report.photos.length > 0) {
-      const photoSheet = workbook.addWorksheet('Foto-Dokumentation');
+      const photoSheet = workbook.addWorksheet('Foto-Dokumentation', {
+        views: [{ showGridLines: false }],
+      });
       photoSheet.columns = [{ width: 10 }, { width: 48 }, { width: 45 }];
 
       photoSheet.mergeCells('A1:C1');
@@ -530,7 +537,7 @@
   }
 
   // ============================================================================
-  // WORD-EXPORT (.DOCX) - OPTIMIERTES LAYOUT OHNE SPALTE "SONSTIGES"
+  // WORD-EXPORT (.DOCX) - OPTIMIERTE KOPFZEILE, CANT-SPLIT & FOTO-ASPECT-FIX
   // ============================================================================
 
   async function createWordBlobAndFilename(timeModeOverride = null) {
@@ -570,6 +577,7 @@
     const SLATE_MUTED = '64748B';
     const ZEBRA = 'F8FAFC';
     const BORDER_CLR = 'CBD5E1';
+    const BORDER_SOFT = 'E2E8F0';
     const GREEN_BG = 'ECFDF5';
     const GREEN_TXT = '065F46';
 
@@ -580,11 +588,18 @@
       right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
     };
 
-    const cellBorders = {
-      top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_CLR },
-      bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_CLR },
-      left: { style: BorderStyle.SINGLE, size: 4, color: BORDER_CLR },
-      right: { style: BorderStyle.SINGLE, size: 4, color: BORDER_CLR },
+    const horizontalOnlyBorder = {
+      top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_SOFT },
+      left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+    };
+
+    const softBoxBorders = {
+      top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_SOFT },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_SOFT },
+      left: { style: BorderStyle.SINGLE, size: 4, color: BORDER_SOFT },
+      right: { style: BorderStyle.SINGLE, size: 4, color: BORDER_SOFT },
     };
 
     const cellMargins = { top: 90, bottom: 90, left: 110, right: 110 };
@@ -592,7 +607,7 @@
     const children = [];
 
     // --------------------------------------------------------------------------
-    // 1. BRIEFKOPF (Logo links, Firmendaten rechts)
+    // 1. BRIEFKOPF (Logo links 55%, Firmendaten rechts 45%)
     // --------------------------------------------------------------------------
     const logoSrc = report.company.logoDataUrl || getDefaultLogoDataUrl();
     const logoNorm = logoSrc ? await normalizeImageForOffice(logoSrc, 'png') : null;
@@ -657,9 +672,10 @@
         borders: noBorders,
         rows: [
           new TableRow({
+            cantSplit: true,
             children: [
               new TableCell({
-                width: { size: 58, type: WidthType.PERCENTAGE },
+                width: { size: 55, type: WidthType.PERCENTAGE },
                 borders: {
                   ...noBorders,
                   bottom: { style: BorderStyle.SINGLE, size: 16, color: BRAND },
@@ -669,7 +685,7 @@
                 children: leftHeaderChildren,
               }),
               new TableCell({
-                width: { size: 42, type: WidthType.PERCENTAGE },
+                width: { size: 45, type: WidthType.PERCENTAGE },
                 borders: {
                   ...noBorders,
                   bottom: { style: BorderStyle.SINGLE, size: 16, color: BRAND },
@@ -695,6 +711,7 @@
         borders: noBorders,
         rows: [
           new TableRow({
+            cantSplit: true,
             children: [
               new TableCell({
                 width: { size: 65, type: WidthType.PERCENTAGE },
@@ -755,16 +772,18 @@
     );
 
     // --------------------------------------------------------------------------
-    // 3. AUFTRAGSDATEN-KARTE (2-Spalten-Raster)
+    // 3. AUFTRAGSDATEN-KARTE (kompaktere Labelspalte 22%, keine Gitterlinien)
     // --------------------------------------------------------------------------
-    const buildMetaRow = (label, value) =>
+    const buildMetaRow = (label, value, isLast = false) =>
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
-            width: { size: 26, type: WidthType.PERCENTAGE },
+            width: { size: 22, type: WidthType.PERCENTAGE },
             shading: { type: ShadingType.CLEAR, fill: ZEBRA },
-            borders: cellBorders,
-            margins: { top: 75, bottom: 75, left: 120, right: 100 },
+            borders: isLast ? noBorders : horizontalOnlyBorder,
+            margins: { top: 75, bottom: 75, left: 100, right: 80 },
+            verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
                 children: [new TextRun({ text: label, bold: true, size: 18, color: SLATE_TEXT, font: 'Calibri' })],
@@ -772,10 +791,11 @@
             ],
           }),
           new TableCell({
-            width: { size: 74, type: WidthType.PERCENTAGE },
+            width: { size: 78, type: WidthType.PERCENTAGE },
             shading: { type: ShadingType.CLEAR, fill: 'FFFFFF' },
-            borders: cellBorders,
-            margins: { top: 75, bottom: 75, left: 120, right: 120 },
+            borders: isLast ? noBorders : horizontalOnlyBorder,
+            margins: { top: 75, bottom: 75, left: 120, right: 100 },
+            verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({
                 children: [new TextRun({ text: value || '-', size: 19, color: SLATE_DARK, font: 'Calibri' })],
@@ -788,25 +808,26 @@
     children.push(
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: noBorders,
         rows: [
           buildMetaRow('Kunde / Auftraggeber', report.kunde),
           buildMetaRow('Projekt / Bauvorhaben', report.projekt),
-          buildMetaRow('Einsatzort / Adresse', report.adresse),
+          buildMetaRow('Einsatzort / Adresse', report.adresse, true),
         ],
       }),
       new Paragraph({ text: '', spacing: { after: 180 } })
     );
 
     // --------------------------------------------------------------------------
-    // 4. POSITIONSTABELLE (OHNE SPALTE "SONSTIGES")
+    // 4. POSITIONSTABELLE (OHNE SPALTE "SONSTIGES" & OHNE GITTERLINIEN)
     // --------------------------------------------------------------------------
-    const columns = [{ key: 'pos', label: 'Pos.', align: AlignmentType.CENTER, w: 6 }];
+    const columns = [{ key: 'pos', label: 'Pos.', align: AlignmentType.CENTER, w: 5 }];
 
     if (timeMode === 'full') {
       columns.push(
         { key: 'start', label: 'Start', align: AlignmentType.CENTER, w: 8 },
         { key: 'end', label: 'Ende', align: AlignmentType.CENTER, w: 8 },
-        { key: 'pause', label: 'Pause', align: AlignmentType.CENTER, w: 7 },
+        { key: 'pause', label: 'Pause', align: AlignmentType.CENTER, w: 6 },
         { key: 'dur', label: 'Dauer', align: AlignmentType.CENTER, w: 12 }
       );
     } else if (timeMode === 'duration_only') {
@@ -831,12 +852,13 @@
     const tableRows = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: columns.map(
           (col) =>
             new TableCell({
               width: { size: col.w, type: WidthType.PERCENTAGE },
               shading: { type: ShadingType.CLEAR, fill: BRAND },
-              borders: cellBorders,
+              borders: noBorders,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
               children: [
@@ -861,10 +883,11 @@
     if (report.positions.length === 0) {
       tableRows.push(
         new TableRow({
+          cantSplit: true,
           children: [
             new TableCell({
               columnSpan: columns.length,
-              borders: cellBorders,
+              borders: horizontalOnlyBorder,
               margins: { top: 140, bottom: 140, left: 120, right: 120 },
               children: [
                 new Paragraph({
@@ -903,13 +926,14 @@
 
         tableRows.push(
           new TableRow({
+            cantSplit: true,
             children: columns.map((col) => {
               const rawVal = String(valueMap[col.key] ?? '-');
               const lines = rawVal.split(/\r?\n/);
               return new TableCell({
                 width: { size: col.w, type: WidthType.PERCENTAGE },
                 shading: { type: ShadingType.CLEAR, fill: bg },
-                borders: cellBorders,
+                borders: horizontalOnlyBorder,
                 margins: cellMargins,
                 verticalAlign: VerticalAlign.TOP,
                 children: lines.map(
@@ -938,20 +962,22 @@
     children.push(
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: noBorders,
         rows: tableRows,
       })
     );
 
     // --------------------------------------------------------------------------
-    // 5. SUMMEN- & ABRECHNUNGSBLOCK
+    // 5. SUMMEN- & ABRECHNUNGSBLOCK (ebenfalls ohne vertikale Gitterlinien)
     // --------------------------------------------------------------------------
     const summaryRows = [
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
             width: { size: 65, type: WidthType.PERCENTAGE },
             shading: { type: ShadingType.CLEAR, fill: BRAND_SOFT },
-            borders: cellBorders,
+            borders: horizontalOnlyBorder,
             margins: { top: 90, bottom: 90, left: 120, right: 120 },
             children: [
               new Paragraph({
@@ -970,7 +996,7 @@
           new TableCell({
             width: { size: 35, type: WidthType.PERCENTAGE },
             shading: { type: ShadingType.CLEAR, fill: BRAND_SOFT },
-            borders: cellBorders,
+            borders: horizontalOnlyBorder,
             margins: { top: 90, bottom: 90, left: 120, right: 120 },
             children: [
               new Paragraph({
@@ -995,11 +1021,12 @@
       const addPriceRow = (lbl, val, isTotal = false) => {
         summaryRows.push(
           new TableRow({
+            cantSplit: true,
             children: [
               new TableCell({
                 width: { size: 65, type: WidthType.PERCENTAGE },
                 shading: { type: ShadingType.CLEAR, fill: isTotal ? GREEN_BG : 'FFFFFF' },
-                borders: cellBorders,
+                borders: isTotal ? noBorders : horizontalOnlyBorder,
                 margins: { top: 70, bottom: 70, left: 120, right: 120 },
                 children: [
                   new Paragraph({
@@ -1019,7 +1046,7 @@
               new TableCell({
                 width: { size: 35, type: WidthType.PERCENTAGE },
                 shading: { type: ShadingType.CLEAR, fill: isTotal ? GREEN_BG : 'FFFFFF' },
-                borders: cellBorders,
+                borders: isTotal ? noBorders : horizontalOnlyBorder,
                 margins: { top: 70, bottom: 70, left: 120, right: 120 },
                 children: [
                   new Paragraph({
@@ -1053,12 +1080,13 @@
       new Paragraph({ text: '', spacing: { after: 140 } }),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: noBorders,
         rows: summaryRows,
       })
     );
 
     // --------------------------------------------------------------------------
-    // 6. UNTERSCHRIFTEN
+    // 6. UNTERSCHRIFTEN (weicher Rahmen, cantSplit)
     // --------------------------------------------------------------------------
     children.push(
       new Paragraph({
@@ -1110,7 +1138,7 @@
       );
 
       return new TableCell({
-        borders: cellBorders,
+        borders: softBoxBorders,
         width: { size: 50, type: WidthType.PERCENTAGE },
         margins: { top: 100, bottom: 100, left: 140, right: 140 },
         children: cellChildren,
@@ -1122,6 +1150,7 @@
         width: { size: 100, type: WidthType.PERCENTAGE },
         rows: [
           new TableRow({
+            cantSplit: true,
             children: [
               buildSigCell(`Auftragnehmer (${report.company.name || 'Firma'})`, report.sigPlaceContractor, sig1Img),
               buildSigCell('Auftraggeber (Kunde)', report.sigPlaceCustomer, sig2Img),
@@ -1132,7 +1161,7 @@
     );
 
     // --------------------------------------------------------------------------
-    // 7. FOTO-DOKUMENTATION (Eigene Seite)
+    // 7. FOTO-DOKUMENTATION (Eigene Seite, cantSplit & Hochformat-Aspect-Fix)
     // --------------------------------------------------------------------------
     if (report.photos.length > 0) {
       children.push(
@@ -1158,8 +1187,15 @@
         if (norm) {
           const bytes = dataUrlToUint8Array(norm.dataUrl);
           const aspect = norm.width / Math.max(1, norm.height);
-          const w = 390;
-          const h = Math.min(260, Math.round(w / aspect));
+          const maxW = 390;
+          const maxH = 260;
+          let w = maxW;
+          let h = Math.round(w / aspect);
+          if (h > maxH) {
+            h = maxH;
+            w = Math.round(h * aspect);
+          }
+
           const tagStr = ph.tag ? `[${ph.tag}] ` : '';
           const metaStr = [ph.timestamp, ph.gpsText ? `GPS: ${ph.gpsText}` : ''].filter(Boolean).join(' • ');
 
@@ -1168,9 +1204,10 @@
               width: { size: 100, type: WidthType.PERCENTAGE },
               rows: [
                 new TableRow({
+                  cantSplit: true,
                   children: [
                     new TableCell({
-                      borders: cellBorders,
+                      borders: softBoxBorders,
                       shading: { type: ShadingType.CLEAR, fill: ZEBRA },
                       margins: { top: 120, bottom: 120, left: 120, right: 120 },
                       children: [
@@ -1236,6 +1273,18 @@
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   border: { top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_CLR, space: 4 } },
+                  spacing: { after: 40 },
+                  children: [
+                    new TextRun({
+                      text: 'Homepage: www.schreinerei-felten.com  Sparkasse Trier  DE 48 5855 0130 0001 0876 59  (BIC TRISDE55XXX) St. Nr. Finanzamt: 4204031668',
+                      size: 13,
+                      color: SLATE_MUTED,
+                      font: 'Calibri',
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
                   children: [
                     new TextRun({
                       text: `${report.company.name || 'Schreinerei Edwin Felten'}  •  Beleg ${report.docId} vom ${germanDate}  •  Seite `,
@@ -1321,6 +1370,7 @@
     if (report.showPrices) {
       lines.push(`Gesamtbetrag (inkl. ${totals.vatRate}% MwSt.): ${formatEuro(totals.totalGross)}`);
     }
+    lines.push('', 'Für Rückfragen bin ich jederzeit gerne persönlich für Sie da.');
     return lines.join('\n');
   }
 
